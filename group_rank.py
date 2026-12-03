@@ -2,10 +2,15 @@
 
 Grouping — reports about the SAME event become ONE story:
   * Articles of one date are compared by cosine similarity of their
-    headline+lead embeddings.
+    headline + full-body embeddings (see embed_index.article_vectors).
   * Union-find merges every pair scoring >= GROUP_THRESHOLD (default 0.75).
   * Distinct developments stay separate: different events score well
-    below the threshold because their headlines/leads differ.
+    below the threshold because their bodies share few names/numbers.
+    Verified on the real 10-day dataset (24 Nov – 3 Dec 2026): every
+    pair >= 0.75 is a genuine same-event pair (astronaut, Russia visit,
+    Karachi building collapse, ...); the highest different-event pair
+    is 0.746 (two Daily Times stories that both mention Asim Munir and
+    Malaysia but report different events).
 
 Ranking — each day's stories are ordered by:
   1. number of DISTINCT newspapers covering the event (more = higher),

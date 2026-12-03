@@ -13,9 +13,10 @@ blank lines are unreliable:
     captions ("Photo: ...") are dropped or attached, never treated as
     articles of their own.
 
-For the generated sample PDFs the headlines are printed in caps, so this
-splits cleanly. For OCR'd real pages the same rule applies, but OCR noise
-means segmentation is approximate — noted as a limitation in the README.
+The web-paper PDFs are built from the fetched article text with the
+headlines printed in caps, so this splits cleanly. For OCR'd real pages
+the same rule applies, but OCR noise means segmentation is approximate —
+noted as a limitation in the README.
 """
 from __future__ import annotations
 
@@ -66,6 +67,14 @@ def _clean_words(line: str) -> list[str]:
 
 
 def _is_headline(line: str) -> bool:
+    """A headline line: short (< 120 chars), no full stop, and mostly
+    UPPERCASE. Real headlines in these PDFs are printed in caps (the
+    reportlab editions upper-case them; printed papers print them in
+    caps), while body lines are sentence case — a title-case body line
+    ("Muhammad Sarfraz Dogar and Justice Muhammad Asif", "He said NAB
+    was required to obtain relevant evidence from") must NOT split an
+    article. OCR can lowercase a letter or two, so 60% caps is the bar,
+    not 100%."""
     line = line.strip()
     if not line or len(line) > 120:
         return False
@@ -80,14 +89,7 @@ def _is_headline(line: str) -> bool:
     if not alpha:
         return False
     upper = sum(1 for w in alpha if w.isupper()) / len(alpha)
-    titled = sum(1 for w in alpha if w[:1].isupper()) / len(alpha)
-    lower_frac = sum(1 for w in alpha if w[:1].islower()) / len(alpha)
-    if upper >= 0.6:
-        return True
-    # Title Case headlines have almost no lowercase words; a dateline or
-    # body line ("ISLAMABAD: The Pakistan Telecommunication Authority
-    # has approached...") is full of them, so it must fail here.
-    return titled >= 0.8 and lower_frac <= 0.15
+    return upper >= 0.6
 
 
 def _mostly_upper(line: str) -> bool:
@@ -109,13 +111,31 @@ def article_id(newspaper: str, date: str, headline: str, page: int) -> str:
 
 def split_articles(pages: list[dict], newspaper: str,
                    edition_date: str) -> list[dict]:
-    """Turn extracted pages into article records."""
+    """Turn extracted pages into article records.
+
+    Two modes, chosen by text quality (the pages carry a "method"):
+    * Clean text (embedded text layer): `current` is carried ACROSS
+      pages — a real article's headline can sit at the bottom of one
+      page with its body on the next, and dropping the in-progress
+      article at each page boundary would lose both the head
+      (headline, no body yet) and the tail (body, no headline).
+    * OCR text (scanned pages): the in-progress article is reset at
+      each page boundary. OCR interleaves columns and garbles
+      mastheads, so caps-like lines abound; carrying across pages
+      lets one page's junk accumulate into the next page's articles.
+      The article keeps the page its headline was found on, which is
+      the page a citation should point to.
+    """
     articles: list[dict] = []
+    ocr_only = bool(pages) and all(p.get("method") == "ocr"
+                                   for p in pages)
+    current = None  # {"headline", "text", "headline_ok", "page"}
     for page in pages:
         text = page["text"]
         page_no = page["page"]
+        if ocr_only:
+            current = None  # OCR pages are segmented independently
         lines = [ln.strip() for ln in text.split("\n")]
-        current = None  # {"headline", "text", "headline_ok"}
         for line in lines:
             if not line:
                 continue
@@ -127,11 +147,17 @@ def split_articles(pages: list[dict], newspaper: str,
                 continue
             if _is_headline(line):
                 if current is not None and len(current["text"]) > 80:
-                    articles.append({"headline": current["headline"],
-                                     "page": page_no,
-                                     "text": current["text"]})
+                    # Close the previous article — but only if it ever got
+                    # a real headline. A block that started with a body
+                    # line (headline_ok False) is the tail of an article
+                    # continued from another page: drop it, its head was
+                    # captured on the earlier page.
+                    if current["headline_ok"]:
+                        articles.append({"headline": current["headline"],
+                                         "page": current["page"],
+                                         "text": current["text"]})
                     current = {"headline": line, "text": "",
-                               "headline_ok": True}
+                               "headline_ok": True, "page": page_no}
                 elif current is not None and current["headline_ok"] \
                         and _mostly_upper(line):
                     # wrapped headline: second line belongs to the headline
@@ -140,9 +166,10 @@ def split_articles(pages: list[dict], newspaper: str,
                     # headline was provisional (a stray body line): replace it
                     current["headline"] = line
                     current["headline_ok"] = True
+                    current["page"] = page_no
                 elif current is None:
                     current = {"headline": line, "text": "",
-                               "headline_ok": True}
+                               "headline_ok": True, "page": page_no}
                 else:
                     # headline-like line right after a fresh headline:
                     # a dateline / first body line, not a new article
@@ -158,9 +185,18 @@ def split_articles(pages: list[dict], newspaper: str,
                 current["headline"] += " " + line
             else:
                 current["text"] += " " + line
-        if current is not None and len(current["text"]) > 80:
+        if ocr_only and current is not None \
+                and len(current["text"]) > 80 and current["headline_ok"]:
+            # OCR mode: close the page's last article here — the next
+            # page starts fresh (see the reset at the top of the loop).
             articles.append({"headline": current["headline"],
-                             "page": page_no, "text": current["text"]})
+                             "page": current["page"],
+                             "text": current["text"]})
+            current = None
+    if current is not None and len(current["text"]) > 80 \
+            and current["headline_ok"]:
+        articles.append({"headline": current["headline"],
+                         "page": current["page"], "text": current["text"]})
     out, seen = [], set()
     for art in articles:
         if len(art["text"]) < MIN_TEXT_LEN:

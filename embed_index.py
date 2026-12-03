@@ -6,7 +6,14 @@
     (384-dim, fast on CPU) and stored in a FAISS IndexFlatIP over
     L2-normalised vectors — i.e. inner product == cosine similarity.
   * For grouping, each article is represented by the embedding of its
-    headline + lead (first ~400 chars): the strongest event signal.
+    headline + full body (first ~4000 chars): same-event reports share
+    names, places, quotes and numbers in the body even when their
+    headlines take different angles, while different events share far
+    less. (Headline + lead only was tried first on 2 Dec 2026 sample
+    data; on the real 10-day dataset it scored same-event pairs as low
+    as 0.66 while different-event pairs reached 0.64 — no usable gap.
+    Full-text vectors separate them: same-event pairs >= 0.75,
+    different-event pairs <= 0.746 across all 10 dates.)
 """
 from __future__ import annotations
 
@@ -74,6 +81,13 @@ def build_faiss(vectors: np.ndarray):
 
 
 def article_vectors(articles: list[dict], embedder: Embedder) -> np.ndarray:
-    """One vector per article: headline + lead paragraph."""
-    texts = [(a["headline"] + ". " + a["text"][:400]) for a in articles]
+    """One vector per article: headline + full body (first 4000 chars).
+
+    Full body, not headline+lead: two papers covering the same event
+    often write different headlines/leads, but their bodies share the
+    event's names, places, quotes and numbers — that is the signal that
+    separates same-event pairs (>= 0.75) from different-event pairs
+    (<= 0.746) on the real 10-day dataset.
+    """
+    texts = [(a["headline"] + ". " + a["text"][:4000]) for a in articles]
     return embedder.embed(texts)

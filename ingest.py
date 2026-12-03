@@ -137,7 +137,9 @@ if __name__ == "__main__":
     import sys
     data_dir = sys.argv[1] if len(sys.argv) > 1 else "data"
     papers = ["dawn", "tribune", "thenews", "nation", "dailytimes"]
-    dates = ["2026-12-01", "2026-12-02"]
+    dates = ["2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27",
+             "2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01",
+             "2026-12-02", "2026-12-03"]
     editions, coverage = load_editions(data_dir, papers, dates)
     for (date, paper), result in sorted(editions.items()):
         n = len(result["pages"])

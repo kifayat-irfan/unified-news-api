@@ -21,13 +21,19 @@ has to come out first, and the gaps have to be visible, not hidden.
 
 ### 2. Split into articles — `articles.py`
 Page text is walked line by line. A line that looks like a headline —
-short, mostly capital letters, no full stop — starts a new article;
-everything after it belongs to that article until the next headline.
-Mastheads, page numbers and photo captions are recognised and not treated
-as articles. Each article records its newspaper, edition date, headline
-and PDF page, and gets an ID that is a hash of those four things — so the
-same article always gets the same ID, even if the edition is uploaded
-again.
+short, mostly capital letters (at least 60% uppercase), no full stop —
+starts a new article; everything after it belongs to that article until
+the next headline. A block that never gets a real headline (a page
+continuation fragment) is dropped. Mastheads, page numbers and photo
+captions are recognised and not treated as articles. Two modes, because
+the two kinds of text behave differently: clean-text editions (the web
+papers) carry an article **across** page boundaries, so a headline at the
+bottom of one page with its body on the next is not lost; OCR editions
+(Tribune) are segmented **page by page**, because OCR interleaves
+columns and garbles mastheads, so carrying across pages produced junk.
+Each article records its newspaper, edition date, headline and PDF page,
+and gets an ID that is a hash of those four things — so the same article
+always gets the same ID, even if the edition is uploaded again.
 *Why:* the spec demands every article carry its newspaper, date, headline
 and page — that is the citation the demo traces a claim back to.
 
@@ -43,11 +49,20 @@ from the day's real articles.
 
 ### 4. Group into events — `group_rank.py`
 For each date, every article is represented by the embedding of its
-headline + first paragraph. Articles whose embeddings are very similar
-(cosine similarity >= 0.75) are about the same event, so they are merged
-into one story with all their sources kept. Different events score well
-below 0.75 and stay apart — for example the Tangi police-station attack
-and the Dukki coalminers' killings are two stories, not one.
+headline + **full body** (first ~4000 chars). Articles whose embeddings
+are very similar (cosine similarity >= 0.75) are about the same event,
+so they are merged into one story with all their sources kept. Different
+events score well below 0.75 and stay apart — for example the 3 Dec
+Russia visit (4 papers, 5 articles) is one story, while the 3 Dec NAB
+£190m hearing is a separate story. Full-body vectors are used because
+two papers covering the same event often write different headlines and
+leads, while their bodies share the event's names, places, quotes and
+numbers — headline + lead alone scored same-event pairs as low as 0.66
+and different-event pairs as high as 0.64 on this dataset (no usable
+gap). Verified on the real 10-day data: every pair >= 0.75 is a genuine
+same-event pair; the highest different-event pair is 0.746 (two Daily
+Times stories that both mention Asim Munir and Malaysia but report
+different events).
 *Why:* five papers covering one event should produce one story, not five
 copies of it.
 
@@ -55,7 +70,12 @@ copies of it.
 Stories are ordered by how many **distinct newspapers** covered the
 event — the most-covered event is the top story. Ties are broken first by
 total article count, then alphabetically by headline. The rule never
-changes, so the order is reproducible.
+changes, so the order is reproducible. One more rule: the feed keeps the
+top **12** ranked stories per date (`MAX_STORIES_PER_DATE = 12` in
+`pipeline.py`) — real front pages yield ~30 stories per date and each
+one costs an LLM call, so the cap keeps the build feasible; the full
+article set stays in the FAISS index, so `/api/ask` still searches
+everything.
 *Why:* coverage count is the most honest measure of "how big is this
 story today", and a fixed tie-break means the demo order is explainable.
 
@@ -64,21 +84,27 @@ For each story, the LLM (SenseNova) receives only that date's retrieved
 article text and must return a headline, a short summary and a complete
 body. The prompt forbids inventing anything: every claim must come from
 the evidence, and if two papers disagree the story must say so — in the
-Tangi attack story: "Dawn reports that one police personnel was also
-injured in the attack, while Daily Times and The Nation do not mention
-any injuries." If the LLM call fails, an extractive fallback (the first
-sentences of the evidence) is used so the demo never blocks. One quirk
-worth knowing: the model is a *reasoning* model — it spends ~900 tokens
-thinking before it writes. With `max_tokens=1024` it used the whole
-budget on reasoning and returned nothing, so the code asks for 4096
-(8192 on retry) and tries up to three times. In this build 28 of 29
-stories are LLM-written; the one fallback is a Tribune tender notice.
+28 Nov Karachi building-collapse story: "Daily Times reports the death
+toll as 11, while The News puts it at 9." If the LLM call fails, an
+extractive fallback (the first sentences of the evidence) is used so the
+demo never blocks. One quirk worth knowing: the model is a *reasoning*
+model — it spends ~900 tokens thinking before it writes. With
+`max_tokens=1024` it used the whole budget on reasoning and returned
+nothing, so the code asks for 4096 (8192 on retry), then halved evidence,
+then condensed evidence (headline + lead of each article, `llm._condense`)
+— four attempts in total before falling back. Long multi-source evidence
+is the hard case: it failed 3 times for 21 stories in the first run, so
+those were re-written with condensed evidence in a repair pass
+(`repair_fallbacks.py`, `repair_retry.py`) and the cache updated. In this
+build **all 120 stories are LLM-written; 0 fallback**.
 *Why:* a publisher must be able to trust the feed — a reader should
 understand the story without opening a PDF, and nothing in it may be
 made up.
 
-This build: **13 stories for 2026-12-01** (8 covered by 2–3 papers) and
-**16 stories for 2026-12-02** (4 covered by 2–3 papers).
+This build: **12 stories per date, 120 stories total** (24 Nov – 3 Dec
+2026), from 313 articles. Multi-paper stories per date: 24 Nov 0, 25 Nov
+1, 26 Nov 3, 27 Nov 0, 28 Nov 3, 29 Nov 2, 30 Nov 3, 1 Dec 0, 2 Dec 4,
+3 Dec 2 (the 3 Dec Russia visit is covered by 4 papers).
 
 ### 7. Serve — `main.py`
 `pipeline.py` writes everything to `store/news_store.json`. The FastAPI
@@ -95,10 +121,13 @@ embedded and the FAISS index returns the most similar article chunks.
 The LLM answers from that evidence only, using the `ASK_PROMPT_TEMPLATE`
 in `llm.py`, and cites the story IDs it used — so any sentence in the
 answer can be traced to its newspaper, date and PDF page. The web UI at
-`GET /` is one static page: date buttons, ranked story cards (with the
-image rendered, caption and credit, when a story has one), and the same
-ask box with 10 example chips, a date-scope selector (both dates / one
-date), follow-up question chips after each answer, and a chat history of
+`GET /` is one static page: a stats bar (total stories, dates covered,
+newspapers, articles — from `GET /api/stats`), a 10-date selector
+(dropdown, defaults to the latest date), ranked story cards (with the
+image rendered, caption and credit, when a story has one), a Top-10
+toggle, and the same ask box with 10 example chips grounded in the
+10-day stories, a date-scope selector (all 10 dates / any single date),
+follow-up question chips after each answer, and a chat history of
 previous Q&As with a Clear button. No build step; it calls the API with
 `fetch`.
 
@@ -117,12 +146,22 @@ PDF → text/OCR → articles → chunks → embeddings → FAISS → similarity
 grouping → coverage ranking → LLM grounded summary → API.
 
 **"How did you group the stories?"**
-Embedding cosine similarity on headline + lead, threshold 0.75, merged
-with union-find. Every group keeps all its sources.
+Embedding cosine similarity on headline + full body (first ~4000 chars),
+threshold 0.75, merged with union-find. Every group keeps all its
+sources. Headline + lead alone did not separate same-event from
+different-event pairs on real news, so the full body is used.
 
 **"Why is the ranking like this?"**
 Distinct-newspaper count first; ties by total article count, then
-headline A–Z. It is fixed and documented, so it is reproducible.
+headline A–Z. It is fixed and documented, so it is reproducible. The
+feed keeps the top 12 stories per date (a cap, not a limit on the
+articles — `/api/ask` still searches all 313).
+
+**"Why are there only 12 stories per date?"**
+Real front pages yield ~30 stories per date and each one costs an LLM
+call. The cap keeps the build feasible; the most-covered stories always
+rank first, and the full article set is still searchable through
+`/api/ask`.
 
 **"Do you support scanned pages?"**
 Yes — Tesseract OCR, `--psm 4` for multi-column pages. Pages that
@@ -130,15 +169,26 @@ cannot be read are flagged in coverage.json instead of silently dropped.
 
 **"Why is the image null?"**
 An image is only returned when it is relevant and cleared for
-republication. 5 of the 29 stories have one — a freely licensed archive
-photograph of the place or topic (Moscow Kremlin / Red Square, Lahore
-High Court building, a PIA Boeing 777 at Lahore airport, a CDC polio
-vaccination photo), each with its credit on the story. The other 24
-stories still publish with `"image": null` — exactly what the spec asks
-for — because no honest free image exists for them: no verified photo
-of the Islamabad High Court, no real photo of the attacks, and the one
-candidate cable photo's licence could not be verified. Newspaper photos
-are never copied, and no AI image fakes a photo of a real event.
+republication. 4 of the 120 stories have one — freely licensed archive
+photographs of the place or topic (China's Tiangong space station for
+the astronaut stories, the Winter Palace in St Petersburg for the Russia
+visit, a snooker table for the IBSF World Cup), each with its credit on
+the story. The other 116 stories still publish with `"image": null` —
+exactly what the spec asks for — because no honest free image exists for
+them: no verified photo of the Islamabad High Court, no real photo of
+the attacks or the building collapse, the one candidate Gurdwara photo
+turned out to be a *different* gurdwara with a similar name, and a Kaaba
+photo would mislead for talks held in Islamabad. Newspaper photos are
+never copied, and no AI image fakes a photo of a real event.
+
+**"What happened to the four garbled Tribune stories?"**
+Four Tribune OCR fragments were excluded from the feed (listed in
+`EXCLUDED_ARTICLES` in `pipeline.py`) because their text is unreadable
+mash-up, not a coherent article. They are real OCR output, not samples
+— but they carry no readable story, so they are dropped rather than
+shown as garbled headlines. A purely automatic filter was tried and
+rejected (a "clean word ratio" does not separate them from real Tribune
+OCR text), so the exclusion is an explicit, documented list.
 
 **"What if the network is down during the demo?"**
 The feed works offline (everything is in `store/news_store.json`). For

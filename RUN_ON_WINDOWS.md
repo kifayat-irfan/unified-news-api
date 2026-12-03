@@ -49,15 +49,18 @@ Never share or commit `.env`.
 
 ## 6. Load the PDFs and build the news store
 
-PDFs go in `data\<date>\<paper>.pdf`, e.g. `data\2026-12-02\dawn.pdf`.
-The project already ships with the PDFs used for the demo (real Tribune
-pages + generated samples for the other four papers). To rebuild:
+PDFs go in `data\<date>\<paper>.pdf`, e.g. `data\2026-12-03\dawn.pdf`.
+The project already ships with the PDFs used for the demo — 50 real PDFs
+(10 dates, 24 Nov – 3 Dec 2026, 5 papers each; Tribune e-paper pages +
+the other four papers' real web articles as PDFs). To rebuild:
 
 ```bat
 python pipeline.py
 ```
 
-This takes a few minutes (embeddings + one LLM call per story). Output:
+With the LLM cache warm this takes a few minutes (embeddings + the
+newly-promoted stories only). A cold build takes ~3.5 hours of LLM calls
+(120 stories), so run it the night before the demo. Output:
 `store\news_store.json` and `store\coverage.json`.
 
 ## 7. Start the API
@@ -69,9 +72,10 @@ uvicorn main:app --reload
 Open in a browser:
 
 ```
-http://127.0.0.1:8000/api/news?date=2026-12-02
-http://127.0.0.1:8000/api/news?date=2026-12-02&limit=10
-http://127.0.0.1:8000/api/news?date=2026-12-01
+http://127.0.0.1:8000/
+http://127.0.0.1:8000/api/news?date=2026-12-03
+http://127.0.0.1:8000/api/news?date=2026-12-03&limit=10
+http://127.0.0.1:8000/api/stats
 http://127.0.0.1:8000/api/health
 ```
 
@@ -80,7 +84,7 @@ http://127.0.0.1:8000/api/health
 In PowerShell:
 
 ```powershell
-curl.exe -X POST "http://127.0.0.1:8000/api/upload?date=2026-12-02&newspaper=tribune" -F "file=@data\2026-12-02\tribune.pdf"
+curl.exe -X POST "http://127.0.0.1:8000/api/upload?date=2026-12-03&newspaper=tribune" -F "file=@data\2026-12-03\tribune.pdf"
 ```
 
 The response shows `ids_unchanged: true` — the same PDF produces the

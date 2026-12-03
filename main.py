@@ -76,6 +76,29 @@ def health():
                       for d, v in store.get("dates", {}).items()}}
 
 
+@app.get("/api/stats")
+def stats():
+    """Totals for the web UI stats bar: stories, dates, papers, articles."""
+    store = _load_store()
+    days = store.get("dates", {})
+    total_stories = sum(len(v.get("stories", [])) for v in days.values())
+    papers = set()
+    for v in days.values():
+        for s in v.get("stories", []):
+            for src in s.get("sources", []):
+                papers.add(src["newspaper"])
+    articles_path = os.path.join(BASE, "store", "articles.json")
+    n_articles = 0
+    if os.path.exists(articles_path):
+        n_articles = len(json.load(open(articles_path, encoding="utf-8")))
+    return {"dates": sorted(days),
+            "datesCovered": len(days),
+            "totalStories": total_stories,
+            "newspapers": sorted(papers),
+            "newspapersCount": len(papers),
+            "articles": n_articles}
+
+
 @app.get("/api/news")
 def news(date: str, limit: int | None = None):
     store = _load_store()

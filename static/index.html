@@ -50,25 +50,33 @@
     <h2>Ask the news</h2>
     <p class="muted">Ask a question about the loaded editions. The answer comes only from the newspapers, with story citations.</p>
     <div class="row">
-      <input type="text" id="q" placeholder="e.g. Pichle 2 din ki top news bata do">
+      <input type="text" id="q" placeholder="e.g. Pichle 10 din ki top news bata do">
       <select id="askDate" title="Which editions to search">
-        <option value="">Both dates</option>
+        <option value="">All 10 dates</option>
+        <option value="2026-12-03">3 Dec 2026 only</option>
         <option value="2026-12-02">2 Dec 2026 only</option>
         <option value="2026-12-01">1 Dec 2026 only</option>
+        <option value="2026-11-30">30 Nov 2026 only</option>
+        <option value="2026-11-29">29 Nov 2026 only</option>
+        <option value="2026-11-28">28 Nov 2026 only</option>
+        <option value="2026-11-27">27 Nov 2026 only</option>
+        <option value="2026-11-26">26 Nov 2026 only</option>
+        <option value="2026-11-25">25 Nov 2026 only</option>
+        <option value="2026-11-24">24 Nov 2026 only</option>
       </select>
       <button id="askBtn" onclick="ask()">Ask</button>
     </div>
     <div style="margin-top:10px">
-      <span class="chip" onclick="fillAsk(this)">Pichle 2 din ki top news bata do</span>
-      <span class="chip" onclick="fillAsk(this)">Moscow mein PM Shehbaz ne kis se mulaqat ki?</span>
-      <span class="chip" onclick="fillAsk(this)">Tangi attack mein kya hua?</span>
-      <span class="chip" onclick="fillAsk(this)">Gaza ceasefire par kya khabar hai?</span>
-      <span class="chip" onclick="fillAsk(this)">190m pound case mein court ne kya faisla diya?</span>
-      <span class="chip" onclick="fillAsk(this)">Polio drive kab se shuru ho rahi hai?</span>
-      <span class="chip" onclick="fillAsk(this)">Dukki mein coalminers ke saath kya hua?</span>
-      <span class="chip" onclick="fillAsk(this)">Pakistan Bar Council ne kis cheez ki mazammat ki?</span>
-      <span class="chip" onclick="fillAsk(this)">PIA ki Birmingham flights kab se shuru hain?</span>
-      <span class="chip" onclick="fillAsk(this)">PEACE cable repairs kab tak mukammal hongi?</span>
+      <span class="chip" onclick="fillAsk(this)">Pichle 10 din ki top news bata do</span>
+      <span class="chip" onclick="fillAsk(this)">Pakistan ke pehle astronaut Zeeshan Ali ke baare mein kya khabar hai?</span>
+      <span class="chip" onclick="fillAsk(this)">PM Shehbaz ke Russia visit mein kya hua?</span>
+      <span class="chip" onclick="fillAsk(this)">Karachi building collapse mein kya hua?</span>
+      <span class="chip" onclick="fillAsk(this)">Gurdwara Sri Khara Sahib ki restoration ki kya khabar hai?</span>
+      <span class="chip" onclick="fillAsk(this)">Balochistan mein coal miners par hamla kya hua?</span>
+      <span class="chip" onclick="fillAsk(this)">Makkah Pact ke baare mein kya khabar hai?</span>
+      <span class="chip" onclick="fillAsk(this)">£190m case mein kya ho raha hai?</span>
+      <span class="chip" onclick="fillAsk(this)">PSX mein kya hua?</span>
+      <span class="chip" onclick="fillAsk(this)">OpenAI ne UK ka cybersecurity test kaise solve kiya?</span>
     </div>
     <div id="answerBox" style="margin-top:12px; display:none">
       <div class="answer" id="answer"></div>
@@ -87,9 +95,20 @@
 
   <div class="card">
     <h2>News feed</h2>
+    <p class="muted" id="statsBar">Loading stats…</p>
     <div class="row">
-      <button class="dateBtn active" data-date="2026-12-02" onclick="setDate('2026-12-02', this)">2 Dec 2026</button>
-      <button class="dateBtn ghost" data-date="2026-12-01" onclick="setDate('2026-12-01', this)">1 Dec 2026</button>
+      <select id="feedDate" onchange="setDate(this.value)">
+        <option value="2026-12-03" selected>3 Dec 2026</option>
+        <option value="2026-12-02">2 Dec 2026</option>
+        <option value="2026-12-01">1 Dec 2026</option>
+        <option value="2026-11-30">30 Nov 2026</option>
+        <option value="2026-11-29">29 Nov 2026</option>
+        <option value="2026-11-28">28 Nov 2026</option>
+        <option value="2026-11-27">27 Nov 2026</option>
+        <option value="2026-11-26">26 Nov 2026</option>
+        <option value="2026-11-25">25 Nov 2026</option>
+        <option value="2026-11-24">24 Nov 2026</option>
+      </select>
       <label style="margin-left:8px"><input type="checkbox" id="top10" checked> Top 10 only</label>
       <button onclick="loadFeed()">Load feed</button>
     </div>
@@ -99,15 +118,26 @@
 
 </main>
 <script>
-let currentDate = '2026-12-02';
+let currentDate = '2026-12-03';
 
 function esc(s){ return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
-function setDate(d, btn){
+async function loadStats(){
+  try {
+    const r = await fetch('/api/stats');
+    const s = await r.json();
+    document.getElementById('statsBar').textContent =
+      s.totalStories + ' stories · ' + s.datesCovered + ' dates (24 Nov – 3 Dec 2026) · ' +
+      s.newspapersCount + ' newspapers · ' + s.articles + ' articles';
+  } catch (e) {
+    document.getElementById('statsBar').textContent = '';
+  }
+}
+
+function setDate(d){
   currentDate = d;
-  document.querySelectorAll('.dateBtn').forEach(b => { b.classList.remove('active'); b.classList.add('ghost'); });
-  btn.classList.remove('ghost'); btn.classList.add('active');
-  loadFeed();
+  loadStats();
+loadFeed();
 }
 
 async function loadFeed(){
@@ -194,6 +224,7 @@ function openStory(id){
   if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
+loadStats();
 loadFeed();
 </script>
 </body>

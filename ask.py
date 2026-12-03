@@ -23,6 +23,8 @@ STORE_DIR = os.path.join(BASE, "store")
 
 _TOP_WORDS = ("top news", "top stories", "latest news", "taaza", "taza",
               "pichle", "last two days", "last 2 days", "do din",
+              "last 10 days", "last ten days", "pichle 10 din",
+              "pichle das din", "das din", "10 din",
               "most important", "sab se bari", "big news", "bari khabar",
               "aaj ki khabar", "aaj ki khabrein")
 

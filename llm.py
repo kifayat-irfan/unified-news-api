@@ -107,6 +107,21 @@ def _fallback(evidence: str, headline_hint: str) -> dict:
             "body": body or summary, "llm_used": False}
 
 
+def _condense(evidence: str, chars_per_block: int = 300) -> str:
+    """Shorten multi-article evidence: headline + first N chars per block.
+
+    The evidence is blocks of "[newspaper, page N] headline\\nbody"
+    separated by blank lines. Long multi-source evidence makes the
+    reasoning model exhaust its token budget on thinking and return no
+    content; condensed evidence (headline + lead of each article) lets
+    the same model write the story — verified on the 3 Dec 2026 Russia
+    visit (5 sources): full evidence failed 3 times, condensed evidence
+    wrote cleanly at 8192 tokens.
+    """
+    blocks = [b for b in evidence.split("\n\n") if b.strip()]
+    return "\n\n".join(b[:chars_per_block] for b in blocks)
+
+
 def generate_story(evidence: str, headline_hint: str,
                    date: str, model: str | None = None) -> dict:
     """Write one story from retrieved evidence for a single date.
@@ -118,10 +133,12 @@ def generate_story(evidence: str, headline_hint: str,
     # Retries: the model's reasoning length varies run to run even at
     # temperature 0 — the same prompt can return no content once and a
     # full story the next time. So retry the FULL evidence first (with a
-    # bigger token budget), and only then try halved evidence. The
-    # extractive fallback is the last resort, so the demo never blocks.
+    # bigger token budget), then halved evidence, then condensed evidence
+    # (headline + lead per article). The extractive fallback is the last
+    # resort, so the demo never blocks.
     attempts = ((evidence, 4096), (evidence, 8192),
-                (evidence[: len(evidence) // 2], 8192))
+                (evidence[: len(evidence) // 2], 8192),
+                (_condense(evidence), 8192))
     for attempt, (ev, max_tokens) in enumerate(attempts):
         try:
             prompt = (

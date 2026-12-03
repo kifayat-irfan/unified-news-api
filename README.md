@@ -92,8 +92,14 @@ identical PDF).
 ## Web interface
 
 Open `http://127.0.0.1:8000/` in a browser: pick a date, see the ranked
-story cards (headline, summary, body, sources, image status), and ask a
-question in the ask box. No build step — it is one static page
+story cards (headline, summary, body, sources, and — where one is
+cleared — the story image with caption and credit; otherwise an
+"image: null" badge), and ask a question in the ask box. The ask box
+has 10 example-question chips, a date-scope selector (both dates / 1 Dec
+/ 2 Dec) that is sent as the `date` field of `POST /api/ask`, follow-up
+question chips after each answer (taken from the answer's source
+stories), and a chat history that keeps previous Q&A pairs on the page
+with a Clear button. No build step — it is one static page
 (`static/index.html`) served by the API itself.
 
 ## Ask the news — `POST /api/ask`
@@ -178,14 +184,38 @@ newspaper pages). Pages that yield nothing are flagged in
 
 ## Images
 
-No story in this build carries an image (`"image": null`). No freely
-republishable photograph URL was available for these editions, and the
-spec requires an image only when it is relevant **and** cleared for
-republication — so the API returns `null` and the story still publishes.
-The response shape supports images (`url`, `alt`, `caption`, `credit`).
-A publisher image would come from a licensed wire/library feed (e.g. a
-news agency photo desk) with its credit recorded; PDF images are never
-reused without checking caption, layout and rights first.
+**5 of the 29 stories carry an image; the other 24 are `"image": null`.**
+An image is only attached when it is relevant, freely licensed, and its
+source is credited — the spec requires an image only when it is relevant
+**and** cleared for republication, so a story still publishes with
+`null` where no honest image exists.
+
+| Story | Image | Source / licence |
+|---|---|---|
+| Russia Trip Seals Bonanza of Deals (2 Dec, #1) | The Moscow Kremlin | Pavel Kazachkov, CC BY, via Wikimedia Commons |
+| PM Shehbaz arrives in Moscow for talks with Putin (1 Dec, #2) | Red Square, Moscow | Adam Baker, CC BY, via Wikimedia Commons |
+| Govt tells LHC Afghan students have no automatic right to stay (2 Dec, #3) | Lahore High Court building | MariyamAftab, CC BY-SA 4.0, via Wikimedia Commons |
+| PIA resumes direct flights to Birmingham after six years (2 Dec, #4) | PIA Boeing 777 at Allama Iqbal International Airport, Lahore (2019) | Ahmed Basit, CC BY-SA, via Wikimedia Commons |
+| Polio drive from Dec 12 to cover 45m children (1 Dec, #7) | Health worker giving oral polio vaccine, Kharotabad, Balochistan (July 2011, archive photo) | CDC / Public Health Image Library, public domain |
+
+Every image is an **archive photograph of the place or topic**, never a
+photograph of the event itself — the captions say so. The shape is
+`{"url", "alt", "caption", "credit"}` on the story, exactly as the API
+already returns.
+
+**Images policy.** Freely licensed sources only (CC-BY, CC-BY-SA, public
+domain), with the credit stored on the story and shown under the image.
+Newspaper photographs are never copied. No AI-generated image is used
+to fake a photo of a real person or real event; a clearly labelled AI
+illustration ("AI illustration — not a photo of the event") would be the
+only acceptable generated image, for a generic topic, and none was
+needed here. Stories that stayed `null` and why: the court case
+(190m pound case) — no verified free photo of the Islamabad High Court
+exists on Wikimedia Commons; the Tangi attack, Dukki miners' killings
+and Bannu blast — violence with no honest free image of the event, and a
+generic picture would mislead; the PEACE cable repairs — the one
+candidate Commons photo's licence could not be verified, so it was left
+out; every other story — no genuine free match was found.
 
 ## Known limitations
 

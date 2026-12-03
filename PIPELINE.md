@@ -95,8 +95,20 @@ embedded and the FAISS index returns the most similar article chunks.
 The LLM answers from that evidence only, using the `ASK_PROMPT_TEMPLATE`
 in `llm.py`, and cites the story IDs it used — so any sentence in the
 answer can be traced to its newspaper, date and PDF page. The web UI at
-`GET /` is one static page: date buttons, ranked story cards, and the
-same ask box. No build step; it calls the API with `fetch`.
+`GET /` is one static page: date buttons, ranked story cards (with the
+image rendered, caption and credit, when a story has one), and the same
+ask box with 10 example chips, a date-scope selector (both dates / one
+date), follow-up question chips after each answer, and a chat history of
+previous Q&As with a Clear button. No build step; it calls the API with
+`fetch`.
+
+Two robustness fixes live here: `main.py` loads `.env` at startup
+(before any LLM call reads the key), and the embedder loader in
+`embed_index.py` retries with the local Hugging Face cache
+(`HF_HUB_OFFLINE=1`) if the network is unavailable — so a question
+never fails with a 500 just because huggingface.co cannot be reached;
+if the model itself cannot load at all, `/api/ask` falls back to the
+top-ranked stories instead of erroring.
 
 ## Demo questions — short answers
 
@@ -118,9 +130,21 @@ cannot be read are flagged in coverage.json instead of silently dropped.
 
 **"Why is the image null?"**
 An image is only returned when it is relevant and cleared for
-republication. No cleared public image URL was available for these
-editions, so the story still publishes with `"image": null` — exactly
-what the spec asks for.
+republication. 5 of the 29 stories have one — a freely licensed archive
+photograph of the place or topic (Moscow Kremlin / Red Square, Lahore
+High Court building, a PIA Boeing 777 at Lahore airport, a CDC polio
+vaccination photo), each with its credit on the story. The other 24
+stories still publish with `"image": null` — exactly what the spec asks
+for — because no honest free image exists for them: no verified photo
+of the Islamabad High Court, no real photo of the attacks, and the one
+candidate cable photo's licence could not be verified. Newspaper photos
+are never copied, and no AI image fakes a photo of a real event.
+
+**"What if the network is down during the demo?"**
+The feed works offline (everything is in `store/news_store.json`). For
+questions, the embedder retries from the local Hugging Face cache if
+huggingface.co cannot be reached, and if the model cannot load at all,
+`/api/ask` answers from the top-ranked stories instead of erroring.
 
 **"Why didn't the story ID change on re-upload?"**
 The ID is a hash of the date and the representative headline, not of

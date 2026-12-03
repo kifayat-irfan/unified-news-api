@@ -40,7 +40,12 @@
           "id": "2026-12-01-pm-arrives-in-moscow-for-663ee8",
           "date": "2026-12-01",
           "sourceCount": 3,
-          "image": null,
+          "image": {
+            "url": "https://upload.wikimedia.org/wikipedia/commons/b/b9/Red_Square%2C_Moscow%2C_Russia.jpg",
+            "alt": "Red Square, Moscow, Russia",
+            "caption": "Red Square, Moscow. Archive photo: Adam Baker, CC BY, via Wikimedia Commons.",
+            "credit": "Adam Baker / Wikimedia Commons (CC BY)"
+          },
           "sources": [
             {
               "newspaper": "Daily Times",
@@ -184,7 +189,12 @@
           "id": "2026-12-01-polio-campaign-to-vaccinate-45m-5b0230",
           "date": "2026-12-01",
           "sourceCount": 2,
-          "image": null,
+          "image": {
+            "url": "https://wwwn.cdc.gov/phil/PHIL_Images/19852/19852_lores.jpg",
+            "alt": "A health worker administers oral polio vaccine to a child in Pakistan",
+            "caption": "A health worker administers oral polio vaccine to a child in Kharotabad, Balochistan, during the July 2011 polio campaign (archive photo). Photo: CDC, public domain.",
+            "credit": "CDC / Public Health Image Library (public domain)"
+          },
           "sources": [
             {
               "newspaper": "Daily Times",
@@ -336,7 +346,12 @@
           "id": "2026-12-02-moscow-trip-seals-bonanza-of-ae6e51",
           "date": "2026-12-02",
           "sourceCount": 3,
-          "image": null,
+          "image": {
+            "url": "https://upload.wikimedia.org/wikipedia/commons/1/18/Kremlin_Moscow.jpg",
+            "alt": "The Moscow Kremlin, Russia",
+            "caption": "The Moscow Kremlin, where the talks were held. Archive photo: Pavel Kazachkov, CC BY, via Wikimedia Commons.",
+            "credit": "Pavel Kazachkov / Wikimedia Commons (CC BY)"
+          },
           "sources": [
             {
               "newspaper": "Daily Times",
@@ -402,7 +417,12 @@
           "id": "2026-12-02-afghan-students-have-no-automatic-baf8a0",
           "date": "2026-12-02",
           "sourceCount": 2,
-          "image": null,
+          "image": {
+            "url": "https://upload.wikimedia.org/wikipedia/commons/a/a1/Lahore_High_Court_Building.jpg",
+            "alt": "Lahore High Court building",
+            "caption": "The Lahore High Court building. Archive photo: MariyamAftab, CC BY-SA 4.0, via Wikimedia Commons.",
+            "credit": "MariyamAftab / Wikimedia Commons (CC BY-SA 4.0)"
+          },
           "sources": [
             {
               "newspaper": "Daily Times",
@@ -428,7 +448,12 @@
           "id": "2026-12-02-pia-resumes-direct-flights-to-a1ce97",
           "date": "2026-12-02",
           "sourceCount": 2,
-          "image": null,
+          "image": {
+            "url": "https://upload.wikimedia.org/wikipedia/commons/8/82/AP-BGJ%2C_Boeing_777-200ER_of_Pakistan_International_Airlines_at_Allama_Iqbal_International_Airport%2C_2019.jpg",
+            "alt": "A Pakistan International Airlines Boeing 777 at Allama Iqbal International Airport, Lahore",
+            "caption": "A Pakistan International Airlines Boeing 777 at Allama Iqbal International Airport, Lahore (2019). Photo: Ahmed Basit, CC BY-SA, via Wikimedia Commons.",
+            "credit": "Ahmed Basit / Wikimedia Commons (CC BY-SA)"
+          },
           "sources": [
             {
               "newspaper": "Dawn",
@@ -542,8 +567,8 @@
           ],
           "rank": 9,
           "headline": "OFFICE OF THE MEDICAL SUPERINTENDENT TALUKA HOSPITAL KHIPRO",
-          "summary": "[The Express Tribune, page 4] OFFICE OF THE MEDICAL SUPERINTENDENT TALUKA HOSPITAL KHIPRO Dated: 16-11-2026 Active Taxpayers Li ly of Medical Equiprant, Machine under Aule-46(2) Single Stage-Two Envelopes Procedure Bidding docur containing detailed Teme & Conditions can be viewed \u00a2 downloaded from bitpes!pertalsindh earocure gov, pki should be submitted through EPADS ONLY: Ma ted Bidders are er d to register ther Reprocure.gow pk 8 supober reget (whicheve.",
-          "body": "[The Express Tribune, page 4] OFFICE OF THE MEDICAL SUPERINTENDENT TALUKA HOSPITAL KHIPRO Dated: 16-11-2026 Active Taxpayers Li ly of Medical Equiprant, Machine under Aule-46(2) Single Stage-Two Envelopes Procedure Bidding docur containing detailed Teme & Conditions can be viewed \u00a2 downloaded from bitpes!pertalsindh earocure gov, pki should be submitted through EPADS ONLY: Ma ted Bidders are er d to register ther Reprocure.gow pk 8 supober reget (whicheve."
+          "summary": "[The Express Tribune, page 4] OFFICE OF THE MEDICAL SUPERINTENDENT TALUKA HOSPITAL KHIPRO Dated: 16-11-2026 Active Taxpayers Li ly of Medical Equiprant, Machine under Aule-46(2) Single Stage-Two Envelopes Procedure Bidding docur containing detailed Teme & Conditions can be viewed ¢ downloaded from bitpes!pertalsindh earocure gov, pki should be submitted through EPADS ONLY: Ma ted Bidders are er d to register ther Reprocure.gow pk 8 supober reget (whicheve.",
+          "body": "[The Express Tribune, page 4] OFFICE OF THE MEDICAL SUPERINTENDENT TALUKA HOSPITAL KHIPRO Dated: 16-11-2026 Active Taxpayers Li ly of Medical Equiprant, Machine under Aule-46(2) Single Stage-Two Envelopes Procedure Bidding docur containing detailed Teme & Conditions can be viewed ¢ downloaded from bitpes!pertalsindh earocure gov, pki should be submitted through EPADS ONLY: Ma ted Bidders are er d to register ther Reprocure.gow pk 8 supober reget (whicheve."
         },
         {
           "id": "2026-12-02-pakistan-urges-full-gaza-ceasefire-2fa6f5",

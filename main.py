@@ -30,6 +30,27 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 STORE = os.path.join(BASE, "store", "news_store.json")
 DATA_DIR = os.path.join(BASE, "data")
 
+
+def _load_dotenv() -> None:
+    """Load .env (SENSENOVA_API_KEY, SENSENOVA_MODEL) if present.
+
+    pipeline.py has the same loader for the build step; the server needs
+    it too — without it the uvicorn process has no key and /api/ask
+    falls back to extractive answers ("no LLM route available").
+    """
+    path = os.path.join(BASE, ".env")
+    if not os.path.exists(path):
+        return
+    for line in open(path, encoding="utf-8"):
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        os.environ.setdefault(key.strip(), val.strip())
+
+
+_load_dotenv()
+
 app = FastAPI(title="Unified News API",
               description="Daily newspaper PDFs -> consolidated news feed (RAG + LLM)")
 

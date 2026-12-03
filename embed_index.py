@@ -10,6 +10,8 @@
 """
 from __future__ import annotations
 
+import os
+
 import numpy as np
 
 MODEL_NAME = "all-MiniLM-L6-v2"
@@ -35,7 +37,28 @@ def chunk_text(text: str, words: int = CHUNK_WORDS,
 class Embedder:
     def __init__(self, model_name: str = MODEL_NAME):
         from sentence_transformers import SentenceTransformer
-        self.model = SentenceTransformer(model_name)
+        try:
+            self.model = SentenceTransformer(model_name)
+        except Exception as first_exc:
+            # The model files are already in the local HF cache, but the
+            # load still phones home (a HEAD request to huggingface.co).
+            # If that network check fails (DNS / no network on the demo
+            # machine — seen as "[Errno 11002] getaddrinfo failed"),
+            # retry offline from the cache instead of failing the whole
+            # request. Fresh machines still download first: the offline
+            # retry only runs after the online attempt fails, and if the
+            # retry fails too the original error is raised, unmasked.
+            old = os.environ.get("HF_HUB_OFFLINE")
+            os.environ["HF_HUB_OFFLINE"] = "1"
+            try:
+                self.model = SentenceTransformer(model_name)
+            except Exception:
+                raise first_exc
+            finally:
+                if old is None:
+                    os.environ.pop("HF_HUB_OFFLINE", None)
+                else:
+                    os.environ["HF_HUB_OFFLINE"] = old
 
     def embed(self, texts: list[str]) -> np.ndarray:
         vecs = self.model.encode(texts, normalize_embeddings=True,

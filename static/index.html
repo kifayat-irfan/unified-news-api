@@ -31,6 +31,10 @@
   .answer { white-space: pre-wrap; line-height: 1.55; }
   .answer-src { font-size: 13px; margin-top: 10px; }
   .answer-src a { color: #2563eb; text-decoration: none; }
+  .story-img { width: 100%; border-radius: 8px; margin: 10px 0 4px; display: block; }
+  .img-credit { font-size: 12px; color: #6b7280; margin: 0 0 6px; }
+  .qa { border-top: 1px solid #f3f4f6; padding: 10px 0; }
+  .qa .q { font-weight: 600; margin-bottom: 4px; }
   .muted { color: #6b7280; font-size: 13px; }
   #status { min-height: 18px; }
 </style>
@@ -47,6 +51,11 @@
     <p class="muted">Ask a question about the loaded editions. The answer comes only from the newspapers, with story citations.</p>
     <div class="row">
       <input type="text" id="q" placeholder="e.g. Pichle 2 din ki top news bata do">
+      <select id="askDate" title="Which editions to search">
+        <option value="">Both dates</option>
+        <option value="2026-12-02">2 Dec 2026 only</option>
+        <option value="2026-12-01">1 Dec 2026 only</option>
+      </select>
       <button id="askBtn" onclick="ask()">Ask</button>
     </div>
     <div style="margin-top:10px">
@@ -54,11 +63,25 @@
       <span class="chip" onclick="fillAsk(this)">Moscow mein PM Shehbaz ne kis se mulaqat ki?</span>
       <span class="chip" onclick="fillAsk(this)">Tangi attack mein kya hua?</span>
       <span class="chip" onclick="fillAsk(this)">Gaza ceasefire par kya khabar hai?</span>
+      <span class="chip" onclick="fillAsk(this)">190m pound case mein court ne kya faisla diya?</span>
+      <span class="chip" onclick="fillAsk(this)">Polio drive kab se shuru ho rahi hai?</span>
+      <span class="chip" onclick="fillAsk(this)">Dukki mein coalminers ke saath kya hua?</span>
+      <span class="chip" onclick="fillAsk(this)">Pakistan Bar Council ne kis cheez ki mazammat ki?</span>
+      <span class="chip" onclick="fillAsk(this)">PIA ki Birmingham flights kab se shuru hain?</span>
+      <span class="chip" onclick="fillAsk(this)">PEACE cable repairs kab tak mukammal hongi?</span>
     </div>
     <div id="answerBox" style="margin-top:12px; display:none">
       <div class="answer" id="answer"></div>
       <div class="answer-src" id="answerSrc"></div>
       <div class="muted" id="answerMeta"></div>
+      <div id="followups" style="margin-top:10px"></div>
+    </div>
+    <div id="historyWrap" style="margin-top:14px; display:none">
+      <div class="row" style="justify-content:space-between">
+        <b>Earlier questions</b>
+        <button class="ghost" onclick="clearHistory()">Clear</button>
+      </div>
+      <div id="history"></div>
     </div>
   </div>
 
@@ -100,6 +123,7 @@ async function loadFeed(){
     document.getElementById('feed').innerHTML = data.stories.map(s => `
       <div class="card">
         <span class="badge">#${s.rank}</span><span class="badge blue">${s.sourceCount} paper${s.sourceCount > 1 ? 's' : ''}</span><span class="badge grey">image: ${s.image ? 'yes' : 'null'}</span>
+        ${s.image ? `<img class="story-img" src="${esc(s.image.url)}" alt="${esc(s.image.alt)}" loading="lazy"><p class="img-credit">${esc(s.image.caption || '')} — ${esc(s.image.credit || '')}</p>` : ''}
         <h3 style="margin-top:8px">${esc(s.headline)}</h3>
         <p><b>${esc(s.summary)}</b></p>
         <p>${esc(s.body)}</p>
@@ -111,26 +135,54 @@ async function loadFeed(){
   }
 }
 
+let lastQA = null;
+
+function pushHistory(){
+  if (!lastQA) return;
+  document.getElementById('historyWrap').style.display = 'block';
+  const div = document.createElement('div');
+  div.className = 'qa';
+  div.innerHTML = `<div class="q">${esc(lastQA.q)}</div><div class="answer">${esc(lastQA.a)}</div><div class="muted">${esc(lastQA.meta)}</div>`;
+  document.getElementById('history').appendChild(div);
+  lastQA = null;
+}
+
+function clearHistory(){
+  document.getElementById('history').innerHTML = '';
+  document.getElementById('historyWrap').style.display = 'none';
+  lastQA = null;
+}
+
 function fillAsk(el){ document.getElementById('q').value = el.textContent; ask(); }
 document.getElementById('q').addEventListener('keydown', e => { if (e.key === 'Enter') ask(); });
 
 async function ask(){
   const q = document.getElementById('q').value.trim();
   if (!q) return;
+  const scope = document.getElementById('askDate').value || null;
   const btn = document.getElementById('askBtn');
+  pushHistory();
   btn.disabled = true; btn.textContent = 'Thinking…';
   document.getElementById('answerBox').style.display = 'block';
   document.getElementById('answer').textContent = 'Searching the newspapers…';
   document.getElementById('answerSrc').innerHTML = '';
   document.getElementById('answerMeta').textContent = '';
+  document.getElementById('followups').innerHTML = '';
   try {
-    const r = await fetch('/api/ask', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ question: q }) });
+    const body = { question: q };
+    if (scope) body.date = scope;
+    const r = await fetch('/api/ask', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
     const data = await r.json();
     document.getElementById('answer').textContent = data.answer;
     document.getElementById('answerSrc').innerHTML = (data.sources || []).map(s =>
       `<div><a href="#" onclick="openStory('${esc(s.storyId)}'); return false;">${esc(s.headline)}</a> <span class="muted">(${esc(s.date)}, rank ${s.rank}, ${s.sourceCount} papers)</span></div>`).join('');
-    document.getElementById('answerMeta').textContent =
-      'Mode: ' + data.mode + ' · Dates: ' + (data.dates || []).join(', ') + ' · ' + (data.llm_used ? 'Answered by LLM from retrieved evidence' : 'Extractive fallback — LLM unavailable');
+    const meta = 'Mode: ' + data.mode + ' · Dates: ' + (data.dates || []).join(', ') + ' · ' + (data.llm_used ? 'Answered by LLM from retrieved evidence' : 'Extractive fallback — LLM unavailable');
+    document.getElementById('answerMeta').textContent = meta;
+    lastQA = { q, a: data.answer, meta };
+    // Follow-ups: ask for more on the stories this answer cited.
+    const fu = (data.sources || []).slice(0, 3).map(s =>
+      `<span class="chip" onclick="fillAsk(this)">Tell me more about: ${esc(s.headline)}</span>`).join('');
+    document.getElementById('followups').innerHTML = fu;
   } catch (e) {
     document.getElementById('answer').textContent = 'Could not reach the API. Is it running? ' + e;
   }

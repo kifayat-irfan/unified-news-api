@@ -140,32 +140,41 @@ def answer(question: str, date: str | None = None, top_k: int = 5) -> dict:
             # Vector index missing: fall back to the top stories.
             _top_stories_evidence()
         else:
-            vec = _embedder().embed([question])
-            k = min(top_k * 2, len(data["chunks"]))
-            _, idxs = index.search(vec, k)
-            for idx in idxs[0]:
-                if idx < 0 or idx >= len(data["chunks"]):
-                    continue
-                art = data["articles"].get(data["chunk_article"][idx])
-                if art is None or art["editionDate"] not in dates:
-                    continue
-                story = _story_for_article(art, store)
-                # The story ID goes in the evidence label so the LLM can
-                # cite the real ID instead of inventing one.
-                label = (f"[{story['id']} | {art['newspaper']}, "
-                         f"{art['editionDate']}, page {art['pdfPage']}]"
-                         if story is not None else
-                         f"[{art['newspaper']}, {art['editionDate']}, "
-                         f"page {art['pdfPage']}]")
-                evidence_parts.append(
-                    f"{label} {data['chunks'][idx][:600]}")
-                _add_source(story)
-                if len(evidence_parts) >= top_k:
-                    break
-            if not evidence_parts:
-                # Nothing similar in the vector index: say so, with top
-                # stories as context instead of inventing an answer.
+            try:
+                vec = _embedder().embed([question])
+            except Exception as exc:  # noqa: BLE001
+                # Model load failed (e.g. no network for the HF check):
+                # answer from the top stories instead of 500ing.
+                print(f"[ask] embedder unavailable ({exc}); "
+                      "falling back to top stories.")
                 _top_stories_evidence()
+                vec = None
+            if vec is not None:
+                k = min(top_k * 2, len(data["chunks"]))
+                _, idxs = index.search(vec, k)
+                for idx in idxs[0]:
+                    if idx < 0 or idx >= len(data["chunks"]):
+                        continue
+                    art = data["articles"].get(data["chunk_article"][idx])
+                    if art is None or art["editionDate"] not in dates:
+                        continue
+                    story = _story_for_article(art, store)
+                    # The story ID goes in the evidence label so the LLM can
+                    # cite the real ID instead of inventing one.
+                    label = (f"[{story['id']} | {art['newspaper']}, "
+                             f"{art['editionDate']}, page {art['pdfPage']}]"
+                             if story is not None else
+                             f"[{art['newspaper']}, {art['editionDate']}, "
+                             f"page {art['pdfPage']}]")
+                    evidence_parts.append(
+                        f"{label} {data['chunks'][idx][:600]}")
+                    _add_source(story)
+                    if len(evidence_parts) >= top_k:
+                        break
+                if not evidence_parts:
+                    # Nothing similar in the vector index: say so, with top
+                    # stories as context instead of inventing an answer.
+                    _top_stories_evidence()
 
     out = answer_question("\n\n".join(evidence_parts), question,
                           ", ".join(dates))

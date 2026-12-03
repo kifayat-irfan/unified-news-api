@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unified News API — Feed &amp; Ask</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #f4f5f7; color: #1a1a1a; }
+  header { background: #111827; color: #fff; padding: 22px 20px; }
+  header h1 { margin: 0 0 4px; font-size: 24px; }
+  header p { margin: 0; color: #9ca3af; font-size: 14px; }
+  main { max-width: 860px; margin: 0 auto; padding: 20px; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px 18px; margin-bottom: 14px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button, select, input[type=text] { font: inherit; padding: 9px 12px; border-radius: 8px; border: 1px solid #d1d5db; }
+  button { background: #111827; color: #fff; border-color: #111827; cursor: pointer; }
+  button.ghost { background: #fff; color: #111827; }
+  button.active { background: #2563eb; border-color: #2563eb; }
+  button:disabled { opacity: .55; cursor: wait; }
+  input[type=text] { flex: 1; min-width: 220px; }
+  .chip { display: inline-block; background: #eef2ff; color: #3730a3; border-radius: 999px; padding: 4px 10px; margin: 3px 4px 3px 0; font-size: 13px; cursor: pointer; border: 1px solid #c7d2fe; }
+  .badge { display: inline-block; background: #111827; color: #fff; font-size: 12px; border-radius: 6px; padding: 2px 8px; margin-right: 6px; }
+  .badge.blue { background: #2563eb; }
+  .badge.grey { background: #6b7280; }
+  h2 { margin: 0 0 6px; font-size: 20px; }
+  h3 { margin: 0 0 4px; font-size: 17px; }
+  .meta { color: #6b7280; font-size: 13px; margin: 6px 0; }
+  .sources { font-size: 13px; color: #374151; border-top: 1px solid #f3f4f6; margin-top: 10px; padding-top: 8px; }
+  .sources li { margin-bottom: 3px; }
+  .answer { white-space: pre-wrap; line-height: 1.55; }
+  .answer-src { font-size: 13px; margin-top: 10px; }
+  .answer-src a { color: #2563eb; text-decoration: none; }
+  .muted { color: #6b7280; font-size: 13px; }
+  #status { min-height: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Unified News API</h1>
+  <p>Daily newspaper PDFs &rarr; consolidated news feed (RAG + LLM). Dawn, The Express Tribune, The News International, The Nation, Daily Times.</p>
+</header>
+<main>
+
+  <div class="card">
+    <h2>Ask the news</h2>
+    <p class="muted">Ask a question about the loaded editions. The answer comes only from the newspapers, with story citations.</p>
+    <div class="row">
+      <input type="text" id="q" placeholder="e.g. Pichle 2 din ki top news bata do">
+      <button id="askBtn" onclick="ask()">Ask</button>
+    </div>
+    <div style="margin-top:10px">
+      <span class="chip" onclick="fillAsk(this)">Pichle 2 din ki top news bata do</span>
+      <span class="chip" onclick="fillAsk(this)">Moscow mein PM Shehbaz ne kis se mulaqat ki?</span>
+      <span class="chip" onclick="fillAsk(this)">Tangi attack mein kya hua?</span>
+      <span class="chip" onclick="fillAsk(this)">Gaza ceasefire par kya khabar hai?</span>
+    </div>
+    <div id="answerBox" style="margin-top:12px; display:none">
+      <div class="answer" id="answer"></div>
+      <div class="answer-src" id="answerSrc"></div>
+      <div class="muted" id="answerMeta"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>News feed</h2>
+    <div class="row">
+      <button class="dateBtn active" data-date="2026-12-02" onclick="setDate('2026-12-02', this)">2 Dec 2026</button>
+      <button class="dateBtn ghost" data-date="2026-12-01" onclick="setDate('2026-12-01', this)">1 Dec 2026</button>
+      <label style="margin-left:8px"><input type="checkbox" id="top10" checked> Top 10 only</label>
+      <button onclick="loadFeed()">Load feed</button>
+    </div>
+    <p class="muted" id="status"></p>
+    <div id="feed"></div>
+  </div>
+
+</main>
+<script>
+let currentDate = '2026-12-02';
+
+function esc(s){ return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function setDate(d, btn){
+  currentDate = d;
+  document.querySelectorAll('.dateBtn').forEach(b => { b.classList.remove('active'); b.classList.add('ghost'); });
+  btn.classList.remove('ghost'); btn.classList.add('active');
+  loadFeed();
+}
+
+async function loadFeed(){
+  const top10 = document.getElementById('top10').checked;
+  const url = '/api/news?date=' + currentDate + (top10 ? '&limit=10' : '');
+  document.getElementById('status').textContent = 'Loading…';
+  document.getElementById('feed').innerHTML = '';
+  try {
+    const r = await fetch(url);
+    const data = await r.json();
+    document.getElementById('status').textContent =
+      data.date + ' — ' + data.newspapersProcessed + ' newspapers, ' + data.stories.length + ' stories';
+    document.getElementById('feed').innerHTML = data.stories.map(s => `
+      <div class="card">
+        <span class="badge">#${s.rank}</span><span class="badge blue">${s.sourceCount} paper${s.sourceCount > 1 ? 's' : ''}</span><span class="badge grey">image: ${s.image ? 'yes' : 'null'}</span>
+        <h3 style="margin-top:8px">${esc(s.headline)}</h3>
+        <p><b>${esc(s.summary)}</b></p>
+        <p>${esc(s.body)}</p>
+        <ul class="sources">${s.sources.map(src => `<li>${esc(src.newspaper)} — “${esc(src.articleTitle)}”, ${esc(src.editionDate)}, page ${src.pdfPage}</li>`).join('')}</ul>
+        <p class="muted">Story ID: ${esc(s.id)}</p>
+      </div>`).join('') || '<p class="muted">No stories for this date.</p>';
+  } catch (e) {
+    document.getElementById('status').textContent = 'Could not load the feed. Is the API running? ' + e;
+  }
+}
+
+function fillAsk(el){ document.getElementById('q').value = el.textContent; ask(); }
+document.getElementById('q').addEventListener('keydown', e => { if (e.key === 'Enter') ask(); });
+
+async function ask(){
+  const q = document.getElementById('q').value.trim();
+  if (!q) return;
+  const btn = document.getElementById('askBtn');
+  btn.disabled = true; btn.textContent = 'Thinking…';
+  document.getElementById('answerBox').style.display = 'block';
+  document.getElementById('answer').textContent = 'Searching the newspapers…';
+  document.getElementById('answerSrc').innerHTML = '';
+  document.getElementById('answerMeta').textContent = '';
+  try {
+    const r = await fetch('/api/ask', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ question: q }) });
+    const data = await r.json();
+    document.getElementById('answer').textContent = data.answer;
+    document.getElementById('answerSrc').innerHTML = (data.sources || []).map(s =>
+      `<div><a href="#" onclick="openStory('${esc(s.storyId)}'); return false;">${esc(s.headline)}</a> <span class="muted">(${esc(s.date)}, rank ${s.rank}, ${s.sourceCount} papers)</span></div>`).join('');
+    document.getElementById('answerMeta').textContent =
+      'Mode: ' + data.mode + ' · Dates: ' + (data.dates || []).join(', ') + ' · ' + (data.llm_used ? 'Answered by LLM from retrieved evidence' : 'Extractive fallback — LLM unavailable');
+  } catch (e) {
+    document.getElementById('answer').textContent = 'Could not reach the API. Is it running? ' + e;
+  }
+  btn.disabled = false; btn.textContent = 'Ask';
+}
+
+function openStory(id){
+  const el = [...document.querySelectorAll('#feed .card')].find(c => c.textContent.includes(id));
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+loadFeed();
+</script>
+</body>
+</html>

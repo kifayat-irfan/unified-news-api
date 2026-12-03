@@ -1,0 +1,76 @@
+{
+  "dates": {
+    "2026-12-01": {
+      "processed": [
+        {
+          "newspaper": "dawn",
+          "pages": 1,
+          "ocr_pages": 0,
+          "unreadable_pages": []
+        },
+        {
+          "newspaper": "tribune",
+          "pages": 4,
+          "ocr_pages": 4,
+          "unreadable_pages": []
+        },
+        {
+          "newspaper": "thenews",
+          "pages": 1,
+          "ocr_pages": 0,
+          "unreadable_pages": []
+        },
+        {
+          "newspaper": "nation",
+          "pages": 1,
+          "ocr_pages": 0,
+          "unreadable_pages": []
+        },
+        {
+          "newspaper": "dailytimes",
+          "pages": 1,
+          "ocr_pages": 0,
+          "unreadable_pages": []
+        }
+      ],
+      "missing": []
+    },
+    "2026-12-02": {
+      "processed": [
+        {
+          "newspaper": "dawn",
+          "pages": 1,
+          "ocr_pages": 0,
+          "unreadable_pages": []
+        },
+        {
+          "newspaper": "tribune",
+          "pages": 4,
+          "ocr_pages": 4,
+          "unreadable_pages": []
+        },
+        {
+          "newspaper": "thenews",
+          "pages": 1,
+          "ocr_pages": 0,
+          "unreadable_pages": []
+        },
+        {
+          "newspaper": "nation",
+          "pages": 1,
+          "ocr_pages": 0,
+          "unreadable_pages": []
+        },
+        {
+          "newspaper": "dailytimes",
+          "pages": 1,
+          "ocr_pages": 0,
+          "unreadable_pages": []
+        }
+      ],
+      "missing": []
+    }
+  },
+  "missing": [],
+  "unreadable": []
+}

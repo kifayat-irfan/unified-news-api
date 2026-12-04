@@ -122,7 +122,10 @@ def answer(question: str, date: str | None = None, top_k: int = 5) -> dict:
         sources.append({"storyId": story["id"],
                         "headline": story["headline"],
                         "date": story["date"], "rank": story.get("rank"),
-                        "sourceCount": story.get("sourceCount")})
+                        "sourceCount": story.get("sourceCount"),
+                        # The UI shows the cited stories' photos with the
+                        # answer (null when the story has no honest image).
+                        "image": story.get("image")})
 
     def _top_stories_evidence(n_per_date: int = 3) -> None:
         for d in dates:

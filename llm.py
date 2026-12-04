@@ -174,12 +174,59 @@ def generate_story(evidence: str, headline_hint: str,
 # easy to show and explain in the demo.
 ASK_PROMPT_TEMPLATE = (
     "You are a news assistant. Answer the question using ONLY the evidence "
-    "below. Reply in English, in plain text (not JSON), 3-6 sentences. If "
-    "the evidence does not contain the answer, say so plainly — do not "
-    "guess. After every factual sentence, put the story ID it came from "
-    "in brackets, e.g. [2026-12-01-pm-arrives-in-moscow-for-663e8].\n\n"
+    "below. Reply in English, in short structured Markdown: start with a "
+    "1-2 sentence summary paragraph, then 2-4 bullet points (each starting "
+    "with '- ') with the key facts. After every factual sentence, put the "
+    "story ID it came from in brackets, e.g. "
+    "[2026-12-01-pm-arrives-in-moscow-for-663e8]. If the evidence does not "
+    "contain the answer, say so plainly — do not guess. For a 'top news' "
+    "question, the evidence already contains the top-ranked stories, so "
+    "summarize the most important ones — do not refuse to rank them and "
+    "do not say no single story can be identified.\n\n"
     "Dates covered: {dates}\nQuestion: {question}\n\nEvidence:\n{evidence}"
 )
+
+
+def _clean_fallback(evidence: str) -> str:
+    """Turn the first evidence block into a readable extractive answer.
+
+    The raw block is OCR text with a bracketed source label in front
+    ("[Newspaper, YYYY-MM-DD, page N]" or "[storyId | Newspaper, ...]").
+    Pull the label out as a clean citation line, collapse the line breaks
+    and stray spaces, and keep the most coherent sentences — so the
+    fallback reads like an answer, not a raw OCR dump.
+    """
+    if not evidence.strip():
+        return "I could not find anything about that in the loaded editions."
+    block = evidence.split("\n\n")[0].strip()
+    citation = ""
+    if block.startswith("["):
+        end = block.find("]")
+        if end > 0:
+            label = block[1:end]
+            block = block[end + 1:].strip()
+            if " | " in label:
+                label = label.split(" | ", 1)[1]
+            # A real citation has commas ("Newspaper, YYYY-MM-DD, page N");
+            # a bare story ID has none, so it is never used as a citation.
+            if ", " in label and any(str(y) in label for y in range(2020, 2031)):
+                citation = label
+    text = " ".join(block.split())
+    sentences = [s.strip() for s in text.split(". ") if len(s.strip()) > 25]
+
+    def _prose(s: str) -> bool:
+        letters = sum(c.isalpha() or c.isspace() for c in s)
+        return letters / max(len(s), 1) > 0.75
+
+    sentences = [s for s in sentences if _prose(s)]
+    body = ". ".join(sentences[:3])
+    if body and not body.endswith("."):
+        body += "."
+    if not body:
+        body = text[:500].strip()
+    if citation:
+        return f"**Source:** {citation}\n\n{body}"
+    return body
 
 
 def answer_question(evidence: str, question: str, dates: str,
@@ -191,10 +238,18 @@ def answer_question(evidence: str, question: str, dates: str,
     never blocks.
     """
     model = model or os.environ.get("SENSENOVA_MODEL", DEFAULT_MODEL)
-    prompt = ASK_PROMPT_TEMPLATE.format(dates=dates, question=question,
-                                        evidence=evidence)
-    for attempt, max_tokens in enumerate((4096, 8192)):
+    # Three attempts, like generate_story: full evidence at two budgets,
+    # then condensed evidence (headline + lead per block) — the reasoning
+    # model sometimes spends its whole budget thinking on long evidence
+    # and returns no content; the condensed attempt usually succeeds.
+    # Budgets are generous (8192/16384) because at 4096 the model burned
+    # the whole budget thinking and returned nothing on search questions.
+    attempts = ((evidence, 8192), (evidence, 16384),
+                (_condense(evidence), 16384))
+    for attempt, (ev, max_tokens) in enumerate(attempts):
         try:
+            prompt = ASK_PROMPT_TEMPLATE.format(
+                dates=dates, question=question, evidence=ev)
             if os.environ.get("SENSENOVA_API_KEY"):
                 text = _call_via_http(prompt, model, max_tokens=max_tokens,
                                       json_mode=False)
@@ -225,8 +280,5 @@ def answer_question(evidence: str, question: str, dates: str,
                 return {"answer": cleaned.strip(), "llm_used": True}
         except Exception as exc:  # noqa: BLE001
             print(f"[llm] ask failed ({exc}); "
-                  f"{'retrying' if attempt == 0 else 'using evidence fallback'}.")
-    first = evidence.split("\n\n")[0] if evidence else ""
-    return {"answer": (first[:600] if first else
-                       "I could not find anything about that in the loaded editions."),
-            "llm_used": False}
+                  f"{'retrying' if attempt < len(attempts) - 1 else 'using evidence fallback'}.")
+    return {"answer": _clean_fallback(evidence), "llm_used": False}

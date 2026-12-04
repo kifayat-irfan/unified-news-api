@@ -96,18 +96,24 @@ whether story IDs changed (they do not, for an identical PDF).
 
 ## Web interface
 
-Open `http://127.0.0.1:8000/` in a browser: a stats bar (total stories,
-dates covered, newspapers, articles — from `GET /api/stats`), a 10-date
-selector (dropdown, defaults to the latest date, 3 Dec 2026), the ranked
-story cards (headline, summary, body, sources, and — where one is
-cleared — the story image with caption and credit; otherwise an
-"image: null" badge), a Top-10 toggle, and an ask box. The ask box has
-10 example-question chips grounded in the 10-day stories, a date-scope
-selector (all 10 dates / any single date) that is sent as the `date`
-field of `POST /api/ask`, follow-up question chips after each answer
-(taken from the answer's source stories), and a chat history that keeps
-previous Q&A pairs on the page with a Clear button. No build step — it
-is one static page (`static/index.html`) served by the API itself.
+Open `http://127.0.0.1:8000/` in a browser: a modern chatbot-style
+interface (chat panel first, feed below). The chat panel shows your
+question as a right-aligned bubble and the assistant's answer as a
+left-aligned bubble with an AI avatar; answers are rendered as
+Markdown (headings, bold, bullet points) and include the cited
+stories' photos inline (caption + credit, up to 4), a Sources list,
+and follow-up question chips directly under the answer. 10 English
+example-question pills sit above the composer; the composer has a
+date-scope selector (all 10 dates / any single date) that is sent as
+the `date` field of `POST /api/ask`. The chat panel *is* the history —
+previous Q&A pairs stay visible, with a Clear button. The feed section
+has a stats bar (total stories, dates covered, newspapers, articles —
+from `GET /api/stats`), a 10-date selector (dropdown, defaults to the
+latest date, 3 Dec 2026), a Top-10 toggle, and the ranked story cards
+(headline, summary, body, sources, and — where one is cleared — the
+story image with caption and credit; otherwise a discreet "No image
+available" note). No build step — it is one static page
+(`static/index.html`) served by the API itself.
 
 ## Ask the news — `POST /api/ask`
 
@@ -269,13 +275,15 @@ is an explicit, documented list instead.
 
 ## Images
 
-**4 of the 120 stories carry an image; the other 116 are `"image": null`.**
+**19 of the 120 stories carry an image; the other 101 are `"image": null`.**
 An image is only attached when it is relevant, freely licensed, and its
 source is credited — the spec requires an image only when it is relevant
 **and** cleared for republication, so a story still publishes with
 `null` where no honest image exists. The mapping lives in
 `story_images.json` (keyed by stable story ID) and is applied by
-`pipeline.py`, so a re-run preserves the images.
+`pipeline.py`, so a re-run preserves the images. `POST /api/ask` also
+returns each cited story's `image`, so the web interface shows the
+photos of the stories an answer cites.
 
 | Story | Image | Source / licence |
 |---|---|---|
@@ -283,6 +291,21 @@ source is credited — the spec requires an image only when it is relevant
 | Pakistan's first astronaut Zeeshan Ali returns to Earth after historic space mission (30 Nov, #1) | China's Tiangong space station (archive photo) | Shujianyang, CC BY-SA 4.0, via Wikimedia Commons |
 | PM offers Russia access to Pakistani seaports as trade ties deepen (3 Dec, #1) | The Winter Palace in St Petersburg (archive photo) | Florstein, CC BY-SA 4.0, via Wikimedia Commons |
 | Rana Irfan whitewashes Asif to win IBSF World Cup (26 Nov, #3) | A snooker table (archive photo) | Lee Vilenski, CC BY-SA 4.0, via Wikimedia Commons |
+| 11 injured as Riyadh skyscraper hit for second time in days (24 Nov, #1) | Riyadh skyline with the Kingdom Centre tower (archive photo) | B.alotaby, CC BY-SA 4.0, via Wikimedia Commons |
+| China arranges halal meals for Pakistani astronaut (25 Nov, #3) | China's Tiangong space station (archive photo) | Shujianyang, CC BY-SA 4.0, via Wikimedia Commons |
+| Makkah Pact nations to discuss Saudi-Houthi conflict (26 Nov, #1) | The Kaaba, Masjid al-Haram, Makkah (archive photo) | Prof. Mortel, CC BY, via Wikimedia Commons |
+| Asia Cup Rising Stars: Shaheens reach final (27 Nov, #2) | Gaddafi Stadium, Lahore, at night (archive photo) | Younisjunejo, CC BY-SA 4.0, via Wikimedia Commons |
+| Death toll rises to 11 in Karachi building collapse (28 Nov, #1) | Skyline of Karachi (archive photo) | Son of ATM, CC BY-SA, via Wikimedia Commons |
+| Pakistan Shaheens face Sri Lanka in Rising Stars final (28 Nov, #3) | Gaddafi Stadium, Lahore, at night (archive photo) | Younisjunejo, CC BY-SA 4.0, via Wikimedia Commons |
+| 11 coal miners killed by armed men in Kohlu (29 Nov, #1) | Coal miners working underground (archive photo) | Kuzbassrazrezugol, CC BY-SA 4.0, via Wikimedia Commons |
+| Historic Gurdwara Sri Khara Sahib restored (29 Nov, #2) | Gurdwara Janam Asthan, Nankana Sahib (archive photo — the caption states this is NOT the restored Sri Khara Sahib) | Harvinder Chandigarh, CC BY, via Wikimedia Commons |
+| IHC rejects livestreaming request in £190m case (30 Nov, #2) | A court gavel (archive photo) | CC BY, via Wikimedia Commons |
+| Lavrov says Russia ready for Ukraine talks (30 Nov, #3) | The Moscow Kremlin (archive photo) | Pavel Kazachkov, CC BY, via Wikimedia Commons |
+| Canada detects suspected AI-assisted cyberattack (1 Dec, #2) | Server racks in a data centre (archive photo, public domain) | CC0, via Wikimedia Commons |
+| DPM Dar, Russian FM Lavrov review bilateral ties (1 Dec, #4) | Saint Basil's Cathedral, Red Square, Moscow (archive photo) | Alvesgaspar, CC BY-SA 4.0, via Wikimedia Commons |
+| OpenAI models solve UK's toughest cybersecurity test (2 Dec, #2) | A server room at CERN (archive photo) | Florian Hirzinger, CC BY-SA, via Wikimedia Commons |
+| PM calls for boosting bilateral trade with Russia (2 Dec, #4) | The Moscow Kremlin (archive photo) | Pavel Kazachkov, CC BY, via Wikimedia Commons |
+| NAB record shows £190m funds were not transferred to state (3 Dec, #2) | A court gavel (archive photo) | CC BY, via Wikimedia Commons |
 
 Every image is an **archive photograph of the place or topic**, never a
 photograph of the event itself — the captions say so. The shape is
@@ -295,18 +318,21 @@ Newspaper photographs are never copied. No AI-generated image is used
 to fake a photo of a real person or real event; a clearly labelled AI
 illustration ("AI illustration — not a photo of the event") would be the
 only acceptable generated image, for a generic topic, and none was
-needed here. Stories that stayed `null` and why: the court cases
-(£190m) — no verified free photo of the Islamabad High Court exists on
-Wikimedia Commons; the Karachi building collapse, the coal miners'
-killings, the Bannu blast and the ANF operation — violence with no
-honest free image of the event, and a generic picture would mislead;
-the Gurdwara restoration — the one candidate Commons photo (a 1933
-photograph of Gurdwara Khara Sahib) is of a *different* gurdwara with a
-similar name (Mattu Bhaike, not Nowshera Virkan), so it was **not**
-used; the Makkah Pact talks — a Kaaba photo would mislead (the talks
-were in Islamabad); the PSX — no Commons photo of the Pakistan Stock
-Exchange building was found; the OpenAI benchmark — the logo is
-trademarked; every other story — no genuine free match was found.
+needed here. Stories that stayed `null` and why: the PSX — no Commons
+photo of the Pakistan Stock Exchange building exists (only Frere Hall
+and the Karachi Chamber of Commerce building, which is a different
+building); the Karachi building collapse, the Bannu blast and the ANF
+operation — violence with no honest free image of the event, and a
+generic picture would mislead; the Gurdwara restoration — the one
+candidate Commons photo (a 1933 photograph of Gurdwara Khara Sahib) is
+of a *different* gurdwara with a similar name (Mattu Bhaike, not
+Nowshera Virkan), so it was **not** used (the image the story does
+carry is a clearly-labelled photo of Gurdwara Janam Asthan, Nankana
+Sahib, with the caption stating it is not the restored one); the
+migrant-boat story — a Commons photo of a refugee boat exists, but it is
+from a different sea and route (Mediterranean 2016, not the Atlantic
+route from Mauritania), so it was not used. Every other story — no
+genuine free match was found.
 
 ## Known limitations
 
@@ -330,7 +356,7 @@ trademarked; every other story — no genuine free match was found.
 - **Ranking on singleton-heavy days.** See "Ranking" above — on days
   with no multi-paper story, singletons sort alphabetically, which is
   deterministic but not importance-ordered.
-- **Images.** Only 4 of 120 — see above.
+- **Images.** Only 19 of 120 — see above.
 - **LLM.** Story text depends on the SenseNova model; if the key is
   missing or the call fails, the extractive fallback is used and the
   summary is plainer. The fallback is logged to stdout. In this build

@@ -3,54 +3,103 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Unified News API — Feed &amp; Ask</title>
+<title>Unified News API — Chat &amp; Feed</title>
 <style>
+  :root { --accent:#4f46e5; --ink:#111827; --muted:#6b7280; --line:#e5e7eb; --bg:#eef0f4; }
   * { box-sizing: border-box; }
-  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #f4f5f7; color: #1a1a1a; }
-  header { background: #111827; color: #fff; padding: 22px 20px; }
-  header h1 { margin: 0 0 4px; font-size: 24px; }
-  header p { margin: 0; color: #9ca3af; font-size: 14px; }
-  main { max-width: 860px; margin: 0 auto; padding: 20px; }
-  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px 18px; margin-bottom: 14px; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0; background: var(--bg); color: var(--ink); }
+  header.top { background: #111827; color: #fff; padding: 20px; }
+  header.top h1 { margin: 0; font-size: 22px; }
+  header.top p { margin: 4px 0 0; color: #9ca3af; font-size: 13px; }
+  main { max-width: 920px; margin: 0 auto; padding: 20px 16px 40px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .card h2 { margin: 0 0 4px; font-size: 19px; }
+  .muted { color: var(--muted); font-size: 13px; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  button, select, input[type=text] { font: inherit; padding: 9px 12px; border-radius: 8px; border: 1px solid #d1d5db; }
-  button { background: #111827; color: #fff; border-color: #111827; cursor: pointer; }
-  button.ghost { background: #fff; color: #111827; }
-  button.active { background: #2563eb; border-color: #2563eb; }
+  .row.space { justify-content: space-between; }
+
+  /* ---- chat ---- */
+  #chatLog { max-height: 560px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 8px 2px; }
+  .msg-user { align-self: flex-end; max-width: 78%; background: var(--accent); color: #fff; padding: 10px 14px; border-radius: 16px 16px 4px 16px; line-height: 1.5; white-space: pre-wrap; }
+  .msg-ai { display: flex; gap: 10px; align-items: flex-start; }
+  .avatar { flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; margin-top: 2px; }
+  .bubble { flex: 1; min-width: 0; background: #f8fafc; border: 1px solid var(--line); border-radius: 4px 16px 16px 16px; padding: 12px 14px; line-height: 1.6; }
+  .bubble p { margin: 0 0 8px; }
+  .bubble p:last-child { margin-bottom: 0; }
+  .bubble h4 { margin: 10px 0 6px; font-size: 16px; }
+  .bubble h5 { margin: 8px 0 4px; font-size: 15px; }
+  .bubble ul, .bubble ol { margin: 4px 0 10px; padding-left: 20px; }
+  .bubble li { margin-bottom: 4px; }
+  .ans-img { width: 100%; border-radius: 10px; margin: 10px 0 2px; display: block; }
+  .img-credit { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+  .src-list { font-size: 13px; border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }
+  .src-list a { color: var(--accent); text-decoration: none; }
+  .src-list a:hover { text-decoration: underline; }
+  .follow-label { font-size: 13px; font-weight: 600; margin-top: 12px; }
+  .chip { display: inline-block; background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; border-radius: 999px; padding: 5px 12px; margin: 4px 4px 0 0; font-size: 13px; cursor: pointer; }
+  .chip:hover { background: #e0e7ff; }
+  .pills { margin: 12px 0 2px; }
+  .composer { display: flex; gap: 8px; margin-top: 12px; }
+  .composer input[type=text] { flex: 1; min-width: 160px; padding: 11px 14px; border: 1px solid #d1d5db; border-radius: 999px; font: inherit; }
+  .composer select { padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 999px; font: inherit; background: #fff; max-width: 170px; }
+  button { font: inherit; padding: 10px 20px; border-radius: 999px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
+  button.ghost { background: #fff; color: var(--ink); border-color: #d1d5db; border-radius: 10px; padding: 7px 12px; }
   button:disabled { opacity: .55; cursor: wait; }
-  input[type=text] { flex: 1; min-width: 220px; }
-  .chip { display: inline-block; background: #eef2ff; color: #3730a3; border-radius: 999px; padding: 4px 10px; margin: 3px 4px 3px 0; font-size: 13px; cursor: pointer; border: 1px solid #c7d2fe; }
+
+  /* ---- feed ---- */
+  .feed-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+  .feed-controls select { padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 10px; font: inherit; background: #fff; }
+  .feed-controls button { border-radius: 10px; }
+  .story { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+  .story h3 { margin: 8px 0 6px; font-size: 17px; }
+  .story-img { width: 100%; border-radius: 10px; margin: 8px 0 4px; display: block; }
   .badge { display: inline-block; background: #111827; color: #fff; font-size: 12px; border-radius: 6px; padding: 2px 8px; margin-right: 6px; }
-  .badge.blue { background: #2563eb; }
-  .badge.grey { background: #6b7280; }
-  h2 { margin: 0 0 6px; font-size: 20px; }
-  h3 { margin: 0 0 4px; font-size: 17px; }
-  .meta { color: #6b7280; font-size: 13px; margin: 6px 0; }
+  .badge.blue { background: var(--accent); }
   .sources { font-size: 13px; color: #374151; border-top: 1px solid #f3f4f6; margin-top: 10px; padding-top: 8px; }
   .sources li { margin-bottom: 3px; }
-  .answer { white-space: pre-wrap; line-height: 1.55; }
-  .answer-src { font-size: 13px; margin-top: 10px; }
-  .answer-src a { color: #2563eb; text-decoration: none; }
-  .story-img { width: 100%; border-radius: 8px; margin: 10px 0 4px; display: block; }
-  .img-credit { font-size: 12px; color: #6b7280; margin: 0 0 6px; }
-  .qa { border-top: 1px solid #f3f4f6; padding: 10px 0; }
-  .qa .q { font-weight: 600; margin-bottom: 4px; }
-  .muted { color: #6b7280; font-size: 13px; }
-  #status { min-height: 18px; }
+  @media (max-width: 640px) {
+    .msg-user { max-width: 88%; }
+    .composer { flex-wrap: wrap; }
+    .composer select { max-width: none; flex: 1; }
+  }
 </style>
 </head>
 <body>
-<header>
+<header class="top">
   <h1>Unified News API</h1>
   <p>Daily newspaper PDFs &rarr; consolidated news feed (RAG + LLM). Dawn, The Express Tribune, The News International, The Nation, Daily Times.</p>
 </header>
 <main>
 
   <div class="card">
-    <h2>Ask the news</h2>
-    <p class="muted">Ask a question about the loaded editions. The answer comes only from the newspapers, with story citations.</p>
-    <div class="row">
-      <input type="text" id="q" placeholder="e.g. Pichle 10 din ki top news bata do">
+    <div class="row space">
+      <h2>Ask the news</h2>
+      <button class="ghost" onclick="clearChat()">Clear chat</button>
+    </div>
+    <p class="muted">Ask a question about the loaded editions. The answer comes only from the newspapers, with story citations and photos.</p>
+
+    <div id="chatLog">
+      <div class="msg-ai">
+        <div class="avatar">AI</div>
+        <div class="bubble"><p>Hi! Ask me anything about the last 10 days of news — try one of the suggestions below, or type your own question.</p></div>
+      </div>
+    </div>
+
+    <div class="pills">
+      <span class="chip" onclick="fillAsk(this)">What is the top news of the last 10 days?</span>
+      <span class="chip" onclick="fillAsk(this)">What is the news about Pakistan's first astronaut, Zeeshan Ali?</span>
+      <span class="chip" onclick="fillAsk(this)">What happened during PM Shehbaz Sharif's Russia visit?</span>
+      <span class="chip" onclick="fillAsk(this)">What happened in the Karachi building collapse?</span>
+      <span class="chip" onclick="fillAsk(this)">What is the news about the restoration of Gurdwara Sri Khara Sahib?</span>
+      <span class="chip" onclick="fillAsk(this)">What happened in the attack on coal miners in Balochistan?</span>
+      <span class="chip" onclick="fillAsk(this)">What is the news about the Makkah Pact?</span>
+      <span class="chip" onclick="fillAsk(this)">What is happening in the &pound;190m case?</span>
+      <span class="chip" onclick="fillAsk(this)">What happened at the PSX?</span>
+      <span class="chip" onclick="fillAsk(this)">How did OpenAI solve the UK's toughest cybersecurity test?</span>
+    </div>
+
+    <div class="composer">
+      <input type="text" id="q" placeholder="Ask about the news…" autocomplete="off">
       <select id="askDate" title="Which editions to search">
         <option value="">All 10 dates</option>
         <option value="2026-12-03">3 Dec 2026 only</option>
@@ -66,37 +115,12 @@
       </select>
       <button id="askBtn" onclick="ask()">Ask</button>
     </div>
-    <div style="margin-top:10px">
-      <span class="chip" onclick="fillAsk(this)">Pichle 10 din ki top news bata do</span>
-      <span class="chip" onclick="fillAsk(this)">Pakistan ke pehle astronaut Zeeshan Ali ke baare mein kya khabar hai?</span>
-      <span class="chip" onclick="fillAsk(this)">PM Shehbaz ke Russia visit mein kya hua?</span>
-      <span class="chip" onclick="fillAsk(this)">Karachi building collapse mein kya hua?</span>
-      <span class="chip" onclick="fillAsk(this)">Gurdwara Sri Khara Sahib ki restoration ki kya khabar hai?</span>
-      <span class="chip" onclick="fillAsk(this)">Balochistan mein coal miners par hamla kya hua?</span>
-      <span class="chip" onclick="fillAsk(this)">Makkah Pact ke baare mein kya khabar hai?</span>
-      <span class="chip" onclick="fillAsk(this)">£190m case mein kya ho raha hai?</span>
-      <span class="chip" onclick="fillAsk(this)">PSX mein kya hua?</span>
-      <span class="chip" onclick="fillAsk(this)">OpenAI ne UK ka cybersecurity test kaise solve kiya?</span>
-    </div>
-    <div id="answerBox" style="margin-top:12px; display:none">
-      <div class="answer" id="answer"></div>
-      <div class="answer-src" id="answerSrc"></div>
-      <div class="muted" id="answerMeta"></div>
-      <div id="followups" style="margin-top:10px"></div>
-    </div>
-    <div id="historyWrap" style="margin-top:14px; display:none">
-      <div class="row" style="justify-content:space-between">
-        <b>Earlier questions</b>
-        <button class="ghost" onclick="clearHistory()">Clear</button>
-      </div>
-      <div id="history"></div>
-    </div>
   </div>
 
   <div class="card">
     <h2>News feed</h2>
     <p class="muted" id="statsBar">Loading stats…</p>
-    <div class="row">
+    <div class="feed-controls">
       <select id="feedDate" onchange="setDate(this.value)">
         <option value="2026-12-03" selected>3 Dec 2026</option>
         <option value="2026-12-02">2 Dec 2026</option>
@@ -109,7 +133,7 @@
         <option value="2026-11-25">25 Nov 2026</option>
         <option value="2026-11-24">24 Nov 2026</option>
       </select>
-      <label style="margin-left:8px"><input type="checkbox" id="top10" checked> Top 10 only</label>
+      <label style="margin-left:4px"><input type="checkbox" id="top10" checked> Top 10 only</label>
       <button onclick="loadFeed()">Load feed</button>
     </div>
     <p class="muted" id="status"></p>
@@ -121,6 +145,48 @@
 let currentDate = '2026-12-03';
 
 function esc(s){ return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* Small Markdown renderer for LLM answers: ##/### headings, **bold**,
+   *italic*, - / 1. lists, paragraphs. Input is escaped first so no
+   raw HTML from model or OCR text can break the page. List items are
+   detected line by line, so a summary paragraph followed directly by
+   "- " lines (no blank line between) still renders as a real list. */
+function md(src){
+  const inline = s => esc(s)
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+  let html = '';
+  for (const block of String(src || '').split(/\n\s*\n/)){
+    const lines = block.split('\n').filter(l => l.trim() !== '');
+    if (!lines.length) continue;
+    let i = 0;
+    while (i < lines.length){
+      const l = lines[i];
+      if (/^[-*]\s+/.test(l)){
+        let items = '';
+        while (i < lines.length && /^[-*]\s+/.test(lines[i])){
+          items += '<li>' + inline(lines[i].replace(/^[-*]\s+/, '')) + '</li>';
+          i++;
+        }
+        html += '<ul>' + items + '</ul>';
+      } else if (/^\d+[.)]\s+/.test(l)){
+        let items = '';
+        while (i < lines.length && /^\d+[.)]\s+/.test(lines[i])){
+          items += '<li>' + inline(lines[i].replace(/^\d+[.)]\s+/, '')) + '</li>';
+          i++;
+        }
+        html += '<ol>' + items + '</ol>';
+      } else if (/^###\s+/.test(l)){
+        html += '<h5>' + inline(l.replace(/^###\s+/, '')) + '</h5>'; i++;
+      } else if (/^##\s+/.test(l)){
+        html += '<h4>' + inline(l.replace(/^##\s+/, '')) + '</h4>'; i++;
+      } else {
+        html += '<p>' + inline(l) + '</p>'; i++;
+      }
+    }
+  }
+  return html || '<p>No answer.</p>';
+}
 
 async function loadStats(){
   try {
@@ -136,8 +202,7 @@ async function loadStats(){
 
 function setDate(d){
   currentDate = d;
-  loadStats();
-loadFeed();
+  loadFeed();
 }
 
 async function loadFeed(){
@@ -151,10 +216,10 @@ async function loadFeed(){
     document.getElementById('status').textContent =
       data.date + ' — ' + data.newspapersProcessed + ' newspapers, ' + data.stories.length + ' stories';
     document.getElementById('feed').innerHTML = data.stories.map(s => `
-      <div class="card">
-        <span class="badge">#${s.rank}</span><span class="badge blue">${s.sourceCount} paper${s.sourceCount > 1 ? 's' : ''}</span><span class="badge grey">image: ${s.image ? 'yes' : 'null'}</span>
-        ${s.image ? `<img class="story-img" src="${esc(s.image.url)}" alt="${esc(s.image.alt)}" loading="lazy"><p class="img-credit">${esc(s.image.caption || '')} — ${esc(s.image.credit || '')}</p>` : ''}
-        <h3 style="margin-top:8px">${esc(s.headline)}</h3>
+      <div class="story">
+        <span class="badge">#${s.rank}</span><span class="badge blue">${s.sourceCount} paper${s.sourceCount > 1 ? 's' : ''}</span>
+        ${s.image ? `<img class="story-img" src="${esc(s.image.url)}" alt="${esc(s.image.alt)}" loading="lazy"><p class="img-credit">${esc(s.image.caption || '')} — ${esc(s.image.credit || '')}</p>` : '<p class="muted" style="margin:8px 0 0">No image available for this story.</p>'}
+        <h3>${esc(s.headline)}</h3>
         <p><b>${esc(s.summary)}</b></p>
         <p>${esc(s.body)}</p>
         <ul class="sources">${s.sources.map(src => `<li>${esc(src.newspaper)} — “${esc(src.articleTitle)}”, ${esc(src.editionDate)}, page ${src.pdfPage}</li>`).join('')}</ul>
@@ -165,62 +230,80 @@ async function loadFeed(){
   }
 }
 
-let lastQA = null;
-
-function pushHistory(){
-  if (!lastQA) return;
-  document.getElementById('historyWrap').style.display = 'block';
-  const div = document.createElement('div');
-  div.className = 'qa';
-  div.innerHTML = `<div class="q">${esc(lastQA.q)}</div><div class="answer">${esc(lastQA.a)}</div><div class="muted">${esc(lastQA.meta)}</div>`;
-  document.getElementById('history').appendChild(div);
-  lastQA = null;
-}
-
-function clearHistory(){
-  document.getElementById('history').innerHTML = '';
-  document.getElementById('historyWrap').style.display = 'none';
-  lastQA = null;
+function clearChat(){
+  document.getElementById('chatLog').innerHTML =
+    `<div class="msg-ai"><div class="avatar">AI</div><div class="bubble"><p>Hi! Ask me anything about the last 10 days of news — try one of the suggestions below, or type your own question.</p></div></div>`;
 }
 
 function fillAsk(el){ document.getElementById('q').value = el.textContent; ask(); }
 document.getElementById('q').addEventListener('keydown', e => { if (e.key === 'Enter') ask(); });
+
+function scrollChat(){
+  const log = document.getElementById('chatLog');
+  log.scrollTop = log.scrollHeight;
+}
 
 async function ask(){
   const q = document.getElementById('q').value.trim();
   if (!q) return;
   const scope = document.getElementById('askDate').value || null;
   const btn = document.getElementById('askBtn');
-  pushHistory();
+  const log = document.getElementById('chatLog');
+
+  const userDiv = document.createElement('div');
+  userDiv.className = 'msg-user';
+  userDiv.textContent = q;
+  log.appendChild(userDiv);
+
+  const aiDiv = document.createElement('div');
+  aiDiv.className = 'msg-ai';
+  aiDiv.innerHTML = `<div class="avatar">AI</div><div class="bubble"><p>Searching the newspapers…</p></div>`;
+  log.appendChild(aiDiv);
+  scrollChat();
+
+  document.getElementById('q').value = '';
   btn.disabled = true; btn.textContent = 'Thinking…';
-  document.getElementById('answerBox').style.display = 'block';
-  document.getElementById('answer').textContent = 'Searching the newspapers…';
-  document.getElementById('answerSrc').innerHTML = '';
-  document.getElementById('answerMeta').textContent = '';
-  document.getElementById('followups').innerHTML = '';
   try {
     const body = { question: q };
     if (scope) body.date = scope;
     const r = await fetch('/api/ask', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
     const data = await r.json();
-    document.getElementById('answer').textContent = data.answer;
-    document.getElementById('answerSrc').innerHTML = (data.sources || []).map(s =>
+
+    // Photos of the cited stories, inline with the answer (max 4, unique).
+    const seenImg = new Set();
+    const imgs = (data.sources || []).filter(s => s.image && s.image.url && !seenImg.has(s.image.url) && seenImg.add(s.image.url)).slice(0, 4)
+      .map(s => `<img class="ans-img" src="${esc(s.image.url)}" alt="${esc(s.image.alt || s.headline)}" loading="lazy"><p class="img-credit">${esc(s.image.caption || s.headline)} — ${esc(s.image.credit || '')}</p>`).join('');
+
+    const srcList = (data.sources || []).map(s =>
       `<div><a href="#" onclick="openStory('${esc(s.storyId)}'); return false;">${esc(s.headline)}</a> <span class="muted">(${esc(s.date)}, rank ${s.rank}, ${s.sourceCount} papers)</span></div>`).join('');
+
+    // Follow-ups: related questions from the cited stories. Always show
+    // at least two — pad with generic ones when the answer cited few.
+    let fuItems = (data.sources || []).slice(0, 3).map(s => 'Tell me more about: ' + s.headline);
+    const generic = ['What is the top news of the last 10 days?', 'What else happened on this date?'];
+    for (const g of generic){
+      if (fuItems.length >= 3) break;
+      if (!fuItems.includes(g)) fuItems.push(g);
+    }
+    fuItems = fuItems.slice(0, 3);
+    const fu = `<div class="follow-label">Follow up:</div>` +
+      fuItems.map(t => `<span class="chip" onclick="fillAsk(this)">${esc(t)}</span>`).join('');
+
     const meta = 'Mode: ' + data.mode + ' · Dates: ' + (data.dates || []).join(', ') + ' · ' + (data.llm_used ? 'Answered by LLM from retrieved evidence' : 'Extractive fallback — LLM unavailable');
-    document.getElementById('answerMeta').textContent = meta;
-    lastQA = { q, a: data.answer, meta };
-    // Follow-ups: ask for more on the stories this answer cited.
-    const fu = (data.sources || []).slice(0, 3).map(s =>
-      `<span class="chip" onclick="fillAsk(this)">Tell me more about: ${esc(s.headline)}</span>`).join('');
-    document.getElementById('followups').innerHTML = fu;
+
+    aiDiv.querySelector('.bubble').innerHTML =
+      md(data.answer) + imgs +
+      (srcList ? `<div class="src-list"><b>Sources</b>${srcList}</div>` : '') +
+      `<div class="muted" style="margin-top:8px">${esc(meta)}</div>` + fu;
+    scrollChat();
   } catch (e) {
-    document.getElementById('answer').textContent = 'Could not reach the API. Is it running? ' + e;
+    aiDiv.querySelector('.bubble').innerHTML = '<p>Could not reach the API. Is it running? ' + esc(e) + '</p>';
   }
   btn.disabled = false; btn.textContent = 'Ask';
 }
 
 function openStory(id){
-  const el = [...document.querySelectorAll('#feed .card')].find(c => c.textContent.includes(id));
+  const el = [...document.querySelectorAll('#feed .story')].find(c => c.textContent.includes(id));
   if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 

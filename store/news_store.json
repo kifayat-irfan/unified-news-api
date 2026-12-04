@@ -7,7 +7,12 @@
           "id": "2026-11-24-11-injured-as-riyadh-skyscraper-175095",
           "date": "2026-11-24",
           "sourceCount": 1,
-          "image": null,
+          "image": {
+            "alt": "Riyadh skyline with the Kingdom Centre tower",
+            "caption": "Riyadh skyline with the Kingdom Centre tower (archive photo). Riyadh's tallest skyscraper was hit for the second time in days.",
+            "credit": "B.alotaby, Wikimedia Commons, CC BY-SA 4.0",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/9/98/Riyadh_Skyline_showing_the_King_Abdullah_Financial_District_%28KAFD%29_and_the_famous_Kingdom_Tower_.jpg"
+          },
           "sources": [
             {
               "newspaper": "Dawn",
@@ -297,7 +302,12 @@
           "id": "2026-11-25-china-arranges-halal-meals-for-4b329b",
           "date": "2026-11-25",
           "sourceCount": 1,
-          "image": null,
+          "image": {
+            "alt": "China's Tiangong space station",
+            "caption": "Archive photo of China's Tiangong space station, where Pakistan's first astronaut Muhammad Zeeshan Ali is serving aboard the Shenzhou mission.",
+            "credit": "Shujianyang, Wikimedia Commons, CC BY-SA 4.0",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/2/25/Chinese_Tiangong_Space_Station.jpg"
+          },
           "sources": [
             {
               "newspaper": "The Nation",
@@ -492,7 +502,12 @@
           "id": "2026-11-26-makkah-pact-nations-to-discuss-b29603",
           "date": "2026-11-26",
           "sourceCount": 2,
-          "image": null,
+          "image": {
+            "alt": "The Kaaba inside Masjid al-Haram, Makkah",
+            "caption": "The Kaaba inside Masjid al-Haram, Makkah (archive photo). The Makkah Pact nations met in Islamabad to discuss the Saudi-Houthi conflict.",
+            "credit": "Prof. Mortel, Wikimedia Commons, CC BY",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/8/89/The_Ka%27ba%2C_Great_Mosque_of_Mecca%2C_Saudi_Arabia_%284%29.jpg"
+          },
           "sources": [
             {
               "newspaper": "Dawn",
@@ -770,7 +785,12 @@
           "id": "2026-11-27-asia-cup-rising-stars-shaheens-459a4a",
           "date": "2026-11-27",
           "sourceCount": 1,
-          "image": null,
+          "image": {
+            "alt": "Gaddafi Stadium, Lahore at night",
+            "caption": "Gaddafi Stadium, Lahore, at night (archive photo). Pakistan Shaheens reached the Asia Cup Rising Stars final.",
+            "credit": "Younisjunejo, Wikimedia Commons, CC BY-SA 4.0",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/3/3d/Gaddafi_Stadium_at_Night.jpg"
+          },
           "sources": [
             {
               "newspaper": "The News International",
@@ -984,7 +1004,12 @@
           "id": "2026-11-28-death-toll-rises-to-11-dfe96f",
           "date": "2026-11-28",
           "sourceCount": 2,
-          "image": null,
+          "image": {
+            "alt": "Skyline of Karachi",
+            "caption": "Skyline of Karachi (archive photo). The death toll from the Karachi building collapse rose to 11, with conflicting reports.",
+            "credit": "Son of ATM, Wikimedia Commons, CC BY-SA",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/a/a3/KHI_Skyline.jpg"
+          },
           "sources": [
             {
               "newspaper": "Daily Times",
@@ -1043,7 +1068,12 @@
           "id": "2026-11-28-pakistan-shaheens-face-sri-lanka-de8fd5",
           "date": "2026-11-28",
           "sourceCount": 2,
-          "image": null,
+          "image": {
+            "alt": "Gaddafi Stadium, Lahore at night",
+            "caption": "Gaddafi Stadium, Lahore, at night (archive photo). Sri Lanka A beat Pakistan Shaheens in the Asia Cup Rising Stars final.",
+            "credit": "Younisjunejo, Wikimedia Commons, CC BY-SA 4.0",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/3/3d/Gaddafi_Stadium_at_Night.jpg"
+          },
           "sources": [
             {
               "newspaper": "The Nation",
@@ -1245,7 +1275,12 @@
           "id": "2026-11-29-11-coal-miners-killed-by-71d280",
           "date": "2026-11-29",
           "sourceCount": 2,
-          "image": null,
+          "image": {
+            "alt": "Coal miners working underground",
+            "caption": "Coal miners working underground (archive photo). Eleven coal miners were killed by armed men in Balochistan's Kohlu district.",
+            "credit": "Kuzbassrazrezugol, Wikimedia Commons, CC BY-SA 4.0",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/2/23/Coal_miners_working_at_Baikaimskaya_mine_2.jpg"
+          },
           "sources": [
             {
               "newspaper": "Dawn",
@@ -1271,7 +1306,12 @@
           "id": "2026-11-29-historic-gurdwara-sri-khara-sahib-63be20",
           "date": "2026-11-29",
           "sourceCount": 2,
-          "image": null,
+          "image": {
+            "alt": "Gurdwara Janam Asthan, Nankana Sahib",
+            "caption": "Gurdwara Janam Asthan, Nankana Sahib (archive photo) \u2014 this is NOT the restored Gurdwara Sri Khara Sahib, which is in Nowshera Virkan.",
+            "credit": "Harvinder Chandigarh, Wikimedia Commons, CC BY",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/9/96/Gurdwara_Janam_Asthan._01.jpg"
+          },
           "sources": [
             {
               "newspaper": "Daily Times",
@@ -1530,7 +1570,12 @@
           "id": "2026-11-30-ihc-rejects-livestreaming-request-in-59f50c",
           "date": "2026-11-30",
           "sourceCount": 2,
-          "image": null,
+          "image": {
+            "alt": "A court gavel on a sound block",
+            "caption": "A court gavel (archive photo). The Islamabad High Court rejected a plea for live-streaming of the Imran Khan and Bushra Bibi appeals in the \u00a3190m case.",
+            "credit": "Wikimedia Commons, CC BY",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/e/e7/Legal_Gavel_%2827571702173%29.jpg"
+          },
           "sources": [
             {
               "newspaper": "Daily Times",
@@ -1556,7 +1601,12 @@
           "id": "2026-11-30-lavrov-says-russia-ready-for-115dc7",
           "date": "2026-11-30",
           "sourceCount": 2,
-          "image": null,
+          "image": {
+            "alt": "Moscow Kremlin, Russia",
+            "caption": "The Moscow Kremlin (archive photo). Russian Foreign Minister Sergey Lavrov said Moscow is ready for Ukraine talks with Europe, but demands clear terms.",
+            "credit": "Pavel Kazachkov, Wikimedia Commons, CC BY",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/1/18/Kremlin_Moscow.jpg"
+          },
           "sources": [
             {
               "newspaper": "Daily Times",
@@ -1777,7 +1827,12 @@
           "id": "2026-12-01-canada-government-detects-suspected-aiassisted-0cedbc",
           "date": "2026-12-01",
           "sourceCount": 1,
-          "image": null,
+          "image": {
+            "alt": "Server racks in a data centre",
+            "caption": "Server racks in a data centre (archive photo). Canada detected a suspected AI-assisted cyberattack on federal networks.",
+            "credit": "Public domain (CC0), Wikimedia Commons",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/f/ff/Rear_of_rack_at_NERSC_data_center_-_closeup.jpg"
+          },
           "sources": [
             {
               "newspaper": "Daily Times",
@@ -1815,7 +1870,12 @@
           "id": "2026-12-01-dpm-dar-russian-fm-lavrov-092932",
           "date": "2026-12-01",
           "sourceCount": 1,
-          "image": null,
+          "image": {
+            "alt": "Saint Basil's Cathedral on Red Square, Moscow",
+            "caption": "Saint Basil's Cathedral on Red Square, Moscow (archive photo). Deputy PM Ishaq Dar and Russian Foreign Minister Sergey Lavrov reviewed bilateral ties.",
+            "credit": "Alvesgaspar, Wikimedia Commons, CC BY-SA 4.0",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Moscow_July_2011-4a.jpg"
+          },
           "sources": [
             {
               "newspaper": "The Nation",
@@ -2017,7 +2077,12 @@
           "id": "2026-12-02-openai-models-solve-uks-toughest-343779",
           "date": "2026-12-02",
           "sourceCount": 2,
-          "image": null,
+          "image": {
+            "alt": "Server room at CERN",
+            "caption": "A server room at CERN (archive photo). Two OpenAI models completed the UK's toughest cybersecurity test, one in just over five hours.",
+            "credit": "Florian Hirzinger, Wikimedia Commons, CC BY-SA",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/8/8b/CERN_Server.jpg"
+          },
           "sources": [
             {
               "newspaper": "Daily Times",
@@ -2069,7 +2134,12 @@
           "id": "2026-12-02-pm-calls-for-boosting-bilateral-1d7d15",
           "date": "2026-12-02",
           "sourceCount": 2,
-          "image": null,
+          "image": {
+            "alt": "Moscow Kremlin, Russia",
+            "caption": "The Moscow Kremlin (archive photo). The Prime Minister urged expanded trade with Russia and confirmed steel mill talks.",
+            "credit": "Pavel Kazachkov, Wikimedia Commons, CC BY",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/1/18/Kremlin_Moscow.jpg"
+          },
           "sources": [
             {
               "newspaper": "The Nation",
@@ -2304,7 +2374,12 @@
           "id": "2026-12-03-nab-record-shows-190m-funds-6ed906",
           "date": "2026-12-03",
           "sourceCount": 2,
-          "image": null,
+          "image": {
+            "alt": "A court gavel on a sound block",
+            "caption": "A court gavel (archive photo). The Islamabad High Court adjourned the hearing on the Imran Khan and Bushra Bibi appeals in the \u00a3190m case.",
+            "credit": "Wikimedia Commons, CC BY",
+            "url": "https://upload.wikimedia.org/wikipedia/commons/e/e7/Legal_Gavel_%2827571702173%29.jpg"
+          },
           "sources": [
             {
               "newspaper": "Daily Times",

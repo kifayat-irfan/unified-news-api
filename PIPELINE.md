@@ -119,17 +119,28 @@ question: if it asks for the top/latest news, the evidence is the
 top-ranked stories of the dates in scope; otherwise the question is
 embedded and the FAISS index returns the most similar article chunks.
 The LLM answers from that evidence only, using the `ASK_PROMPT_TEMPLATE`
-in `llm.py`, and cites the story IDs it used — so any sentence in the
-answer can be traced to its newspaper, date and PDF page. The web UI at
-`GET /` is one static page: a stats bar (total stories, dates covered,
+in `llm.py` — the prompt asks for short structured Markdown (a summary
+paragraph, then 2–4 bullet points) — and cites the story IDs it used,
+so any sentence in the answer can be traced to its newspaper, date and
+PDF page. Each source in the response also carries the story's `image`
+(field), so the UI can show the cited photos with the answer. When the
+LLM is unavailable, the answer is an extractive fallback that is
+cleaned up first: the source label is pulled out as a "**Source:** …"
+citation line, line breaks are collapsed, and only the most coherent
+sentences are kept (raw OCR is never dumped). The web UI at `GET /` is
+one static page in a modern chatbot style: a chat panel first, where
+the question appears as a right-aligned bubble and the answer as a
+left-aligned bubble with an AI avatar, rendered as Markdown, with the
+cited stories' photos inline (caption + credit), a Sources list, and
+follow-up question chips directly under the answer (always at least
+two); 10 English example-question pills sit above the composer, which
+has a date-scope selector (all 10 dates / any single date); the chat
+panel *is* the history — previous Q&As stay visible, with a Clear
+button. Below it, the feed: a stats bar (total stories, dates covered,
 newspapers, articles — from `GET /api/stats`), a 10-date selector
 (dropdown, defaults to the latest date), ranked story cards (with the
-image rendered, caption and credit, when a story has one), a Top-10
-toggle, and the same ask box with 10 example chips grounded in the
-10-day stories, a date-scope selector (all 10 dates / any single date),
-follow-up question chips after each answer, and a chat history of
-previous Q&As with a Clear button. No build step; it calls the API with
-`fetch`.
+image rendered, caption and credit, when a story has one), and a Top-10
+toggle. No build step; it calls the API with `fetch`.
 
 Two robustness fixes live here: `main.py` loads `.env` at startup
 (before any LLM call reads the key), and the embedder loader in
@@ -169,17 +180,20 @@ cannot be read are flagged in coverage.json instead of silently dropped.
 
 **"Why is the image null?"**
 An image is only returned when it is relevant and cleared for
-republication. 4 of the 120 stories have one — freely licensed archive
+republication. 19 of the 120 stories have one — freely licensed archive
 photographs of the place or topic (China's Tiangong space station for
 the astronaut stories, the Winter Palace in St Petersburg for the Russia
-visit, a snooker table for the IBSF World Cup), each with its credit on
-the story. The other 116 stories still publish with `"image": null` —
-exactly what the spec asks for — because no honest free image exists for
-them: no verified photo of the Islamabad High Court, no real photo of
-the attacks or the building collapse, the one candidate Gurdwara photo
-turned out to be a *different* gurdwara with a similar name, and a Kaaba
-photo would mislead for talks held in Islamabad. Newspaper photos are
-never copied, and no AI image fakes a photo of a real event.
+visit, a snooker table for the IBSF World Cup, the Kremlin for the
+Russia meetings, a court gavel for the £190m hearings, the Kaaba for
+the Makkah Pact, the Karachi skyline for the building collapse, and
+more — full list in README.md), each with its credit on the story.
+The other 101 stories still publish with `"image": null` — exactly
+what the spec asks for — because no honest free image exists for them:
+no verified photo of the Pakistan Stock Exchange building, no real
+photo of the attacks or the migrant boat, the one candidate Gurdwara
+photo turned out to be a *different* gurdwara with a similar name.
+Newspaper photos are never copied, and no AI image fakes a photo of a
+real event.
 
 **"What happened to the four garbled Tribune stories?"**
 Four Tribune OCR fragments were excluded from the feed (listed in
@@ -205,8 +219,14 @@ duplicate articles are removed by their content hash.
 It is `POST /api/ask` in `ask.py`. A "top news" question uses the
 top-ranked stories as evidence; any other question is embedded and the
 FAISS vector index returns the closest article chunks. The LLM answers
-from that evidence only and cites the story IDs, so every sentence can
-be traced back to a newspaper, date and page.
+from that evidence only — as short structured Markdown (summary
+paragraph + bullet points) — and cites the story IDs, so every
+sentence can be traced back to a newspaper, date and page. The
+response also returns each cited story's image, so the chat UI shows
+the photos with the answer, plus follow-up question chips. If the LLM
+is unavailable, the answer is an extractive fallback that is cleaned
+up first (source pulled out as a citation line, line breaks collapsed,
+only coherent sentences kept) — never a raw OCR dump.
 
 **"What are the prompt templates?"**
 Two, both in `llm.py`: the story prompt inside `generate_story` (write

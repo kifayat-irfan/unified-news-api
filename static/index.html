@@ -57,6 +57,22 @@
   .badge.blue { background: var(--accent); }
   .sources { font-size: 13px; color: #374151; border-top: 1px solid #f3f4f6; margin-top: 10px; padding-top: 8px; }
   .sources li { margin-bottom: 3px; }
+  .story.highlight { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  /* ---- story detail modal ---- */
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(17,24,39,.55); display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; z-index: 50; overflow-y: auto; }
+  .modal-backdrop[hidden] { display: none; }
+  .modal { position: relative; background: #fff; border-radius: 16px; max-width: 720px; width: 100%; padding: 22px; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+  .modal-close { position: absolute; top: 10px; right: 10px; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 50%; width: 32px; height: 32px; padding: 0; line-height: 1; }
+  .modal h3 { margin: 6px 0 8px; font-size: 20px; padding-right: 36px; }
+  .modal .story-img { width: 100%; border-radius: 10px; margin: 8px 0 4px; display: block; }
+  .article-text { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+
+  /* ---- thinking indicator (animated so a long LLM wait never looks dead) ---- */
+  .thinking-dots span { animation: blink 1.2s infinite; }
+  .thinking-dots span:nth-child(2) { animation-delay: .2s; }
+  .thinking-dots span:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
   @media (max-width: 640px) {
     .msg-user { max-width: 88%; }
     .composer { flex-wrap: wrap; }
@@ -141,8 +157,30 @@
   </div>
 
 </main>
+
+<!-- Story detail view: opened when a source link in an answer is clicked.
+     The cited story is usually from another date (or ranked below the
+     top 10), so it is often not in the feed — the detail view fetches it
+     from the API instead of relying on the feed. -->
+<div id="storyModal" class="modal-backdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <button class="modal-close" onclick="closeStory()" aria-label="Close">✕</button>
+    <div id="storyModalBody"></div>
+  </div>
+</div>
+
 <script>
 let currentDate = '2026-12-03';
+
+/* Newspaper name -> edition-PDF slug (matches the filenames in data/
+   and the slugs of GET /pdf/{date}/{paper}.pdf). */
+const PAPER_SLUG = {
+  'Dawn': 'dawn',
+  'The Express Tribune': 'tribune',
+  'The News International': 'thenews',
+  'The Nation': 'nation',
+  'Daily Times': 'dailytimes'
+};
 
 function esc(s){ return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
@@ -257,7 +295,7 @@ async function ask(){
 
   const aiDiv = document.createElement('div');
   aiDiv.className = 'msg-ai';
-  aiDiv.innerHTML = `<div class="avatar">AI</div><div class="bubble"><p>Searching the newspapers…</p></div>`;
+  aiDiv.innerHTML = `<div class="avatar">AI</div><div class="bubble"><p>Searching the newspapers<span class="thinking-dots"><span>.</span><span>.</span><span>.</span></span></p><p class="muted">This can take up to a minute — the model is reading the newspapers.</p></div>`;
   log.appendChild(aiDiv);
   scrollChat();
 
@@ -275,7 +313,7 @@ async function ask(){
       .map(s => `<img class="ans-img" src="${esc(s.image.url)}" alt="${esc(s.image.alt || s.headline)}" loading="lazy"><p class="img-credit">${esc(s.image.caption || s.headline)} — ${esc(s.image.credit || '')}</p>`).join('');
 
     const srcList = (data.sources || []).map(s =>
-      `<div><a href="#" onclick="openStory('${esc(s.storyId)}'); return false;">${esc(s.headline)}</a> <span class="muted">(${esc(s.date)}, rank ${s.rank}, ${s.sourceCount} papers)</span></div>`).join('');
+      `<div><a href="#" onclick="openStory('${esc(s.storyId)}', '${esc(s.date)}'); return false;">${esc(s.headline)}</a> <span class="muted">(${esc(s.date)}, rank ${s.rank}, ${s.sourceCount} papers)</span></div>`).join('');
 
     // Follow-ups: related questions from the cited stories. Always show
     // at least two — pad with generic ones when the answer cited few.
@@ -302,10 +340,122 @@ async function ask(){
   btn.disabled = false; btn.textContent = 'Ask';
 }
 
-function openStory(id){
-  const el = [...document.querySelectorAll('#feed .story')].find(c => c.textContent.includes(id));
-  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+/* Story detail view. The old version only scrolled to the story in the
+   feed — but a cited story is usually from another date (or ranked below
+   the top 10), so it is not in the feed at all and the click silently
+   did nothing. Now the click opens a detail view fetched from the API
+   (GET /api/news?date=... returns the full story: headline, body,
+   sources, image), with a "Show in feed" action as well. Article URLs
+   are linked only when the store actually has a real one (currently
+   none do — the PDFs are local files, so there is no web link to open). */
+async function openStory(id, date){
+  const modal = document.getElementById('storyModal');
+  const body = document.getElementById('storyModalBody');
+  modal.hidden = false;
+  body.innerHTML = '<p>Loading story…</p>';
+  try {
+    const r = await fetch('/api/news?date=' + encodeURIComponent(date));
+    const data = await r.json();
+    const s = (data.stories || []).find(x => x.id === id);
+    if (!s){
+      body.innerHTML = '<p>Sorry — that story could not be found for ' + esc(date) + '.</p>';
+      return;
+    }
+    const img = s.image
+      ? `<img class="story-img" src="${esc(s.image.url)}" alt="${esc(s.image.alt)}"><p class="img-credit">${esc(s.image.caption || '')} — ${esc(s.image.credit || '')}</p>`
+      : '';
+    /* Each source offers every route to its origin that the data allows:
+       "Open website" only when the store has a real URL for it (none of
+       the current sources do — the 10-day build did not preserve the
+       original web URLs, so no website link is shown rather than an
+       invented one); "Open PDF — page N" opens the stored edition PDF
+       in the browser's viewer at the source's page; "Stored text" shows
+       the article's text from the store. */
+    window._modalSources = s.sources || [];
+    const srcs = (s.sources || []).map((src, i) => {
+      const title = esc(src.articleTitle);
+      const site = src.url
+        ? `<a href="${esc(src.url)}" target="_blank" rel="noopener">Open website</a> · `
+        : '';
+      const slug = PAPER_SLUG[src.newspaper] || '';
+      const pdf = slug
+        ? `<a href="/pdf/${esc(src.editionDate)}/${slug}.pdf#page=${src.pdfPage}" target="_blank" rel="noopener">Open PDF — page ${src.pdfPage}</a> · `
+        : '';
+      return `<li>${esc(src.newspaper)} — “${title}”, ${esc(src.editionDate)}, page ${src.pdfPage}<br>` +
+        `<span class="muted">${site}${pdf}<a href="#" onclick="toggleArticleText(this, ${i}); return false;">Stored text</a></span>` +
+        `<div class="article-text" hidden></div></li>`;
+    }).join('');
+    body.innerHTML =
+      `<span class="badge">#${s.rank}</span><span class="badge blue">${s.sourceCount} paper${s.sourceCount > 1 ? 's' : ''}</span> <span class="muted">${esc(s.date)}</span>` +
+      img +
+      `<h3>${esc(s.headline)}</h3>` +
+      `<p><b>${esc(s.summary)}</b></p>` +
+      `<p>${esc(s.body)}</p>` +
+      `<div class="src-list"><b>Sources</b><ul>${srcs}</ul></div>` +
+      `<p class="muted">Story ID: ${esc(s.id)}</p>` +
+      `<div class="row"><button onclick="showInFeed('${esc(s.id)}', '${esc(s.date)}', ${s.rank})">Show in feed</button><button class="ghost" onclick="closeStory()">Close</button></div>`;
+  } catch (e) {
+    body.innerHTML = '<p>Could not load this story. Is the API running? ' + esc(e) + '</p>';
+  }
 }
+
+function closeStory(){
+  document.getElementById('storyModal').hidden = true;
+}
+
+/* "Stored text" for one source: the article's own text from the store
+   (GET /api/article), shown inline under that source row. The index
+   refers to window._modalSources so headlines with quotes can never
+   break the click handler. */
+async function toggleArticleText(btn, i){
+  const box = btn.closest('li').querySelector('.article-text');
+  if (!box.hidden){ box.hidden = true; btn.textContent = 'Stored text'; return; }
+  const src = (window._modalSources || [])[i];
+  if (!src) return;
+  box.hidden = false;
+  if (!box.dataset.loaded){
+    box.innerHTML = '<p class="muted">Loading stored text…</p>';
+    try {
+      const q = new URLSearchParams({
+        newspaper: src.newspaper,
+        headline: src.articleTitle,
+        date: src.editionDate
+      });
+      const r = await fetch('/api/article?' + q.toString());
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const data = await r.json();
+      box.textContent = data.text + '\n\n— ' + data.chars + ' characters from the store.';
+      box.dataset.loaded = '1';
+    } catch (e) {
+      box.innerHTML = '<p>Could not load the stored text. ' + esc(e) + '</p>';
+    }
+  }
+  btn.textContent = 'Hide stored text';
+}
+
+/* Switch the feed to the story's date and highlight its card. Stories
+   ranked below the top 10 are not shown while "Top 10 only" is on, so
+   the filter is switched off for those. */
+async function showInFeed(id, date, rank){
+  closeStory();
+  currentDate = date;
+  document.getElementById('feedDate').value = date;
+  if (rank > 10) document.getElementById('top10').checked = false;
+  await loadFeed();
+  const el = [...document.querySelectorAll('#feed .story')].find(c => c.textContent.includes(id));
+  if (el){
+    document.querySelectorAll('#feed .story.highlight').forEach(x => x.classList.remove('highlight'));
+    el.classList.add('highlight');
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+document.getElementById('storyModal').addEventListener('click', e => {
+  if (e.target.id === 'storyModal') closeStory();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeStory();
+});
 
 loadStats();
 loadFeed();

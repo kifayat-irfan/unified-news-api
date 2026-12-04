@@ -102,10 +102,25 @@ question as a right-aligned bubble and the assistant's answer as a
 left-aligned bubble with an AI avatar; answers are rendered as
 Markdown (headings, bold, bullet points) and include the cited
 stories' photos inline (caption + credit, up to 4), a Sources list,
-and follow-up question chips directly under the answer. 10 English
+and follow-up question chips directly under the answer. Clicking a
+source in an answer's Sources list opens a story detail view (headline,
+full body, all its sources with newspaper + edition date + PDF page,
+image if present); article titles are linked only when the store has a
+real URL for them (currently none do — the PDFs are local files, so
+there is no web link to open). The detail view also has a "Show in
+feed" action, which switches the feed to that story's date and
+highlights its card. Each source in the detail view also offers its
+routes to the origin: "Open website" only when the store has a real
+URL for that article, "Open PDF — page N", which opens the stored
+edition PDF in the browser's viewer at that page
+(`GET /pdf/{date}/{paper}.pdf#page=N`), and "Stored text", which shows
+the article's own text from the store (`GET /api/article`). 10 English
 example-question pills sit above the composer; the composer has a
 date-scope selector (all 10 dates / any single date) that is sent as
-the `date` field of `POST /api/ask`. The chat panel *is* the history —
+the `date` field of `POST /api/ask`. While an answer is being
+generated the chat shows an animated "Searching the newspapers…"
+indicator (a search answer can take up to a minute — the model reads
+the newspapers first). The chat panel *is* the history —
 previous Q&A pairs stay visible, with a Clear button. The feed section
 has a stats bar (total stories, dates covered, newspapers, articles —
 from `GET /api/stats`), a 10-date selector (dropdown, defaults to the

@@ -12,6 +12,11 @@ Serves the stories built by pipeline.py from store/news_store.json.
        ask the loaded editions: vector search over the FAISS index (or
        the top-ranked stories for "top news" questions), LLM answers
        from the retrieved evidence only, with story citations.
+  GET  /pdf/{date}/{paper}.pdf    read-only: serve a stored edition PDF
+       (paper = dawn | tribune | thenews | nation | dailytimes) so the
+       UI can open it in the browser's PDF viewer at #page=N.
+  GET  /api/article?newspaper=...&headline=...&date=...   read-only:
+       the stored text of one article (its chunks from the store).
   GET  /                                      web interface (feed + ask)
 """
 from __future__ import annotations
@@ -19,6 +24,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -112,6 +118,81 @@ def news(date: str, limit: int | None = None):
     return {"date": date,
             "newspapersProcessed": day["newspapersProcessed"],
             "stories": stories}
+
+
+# Edition PDFs, by URL slug. The UI opens these in the browser's built-in
+# PDF viewer at the source's page (#page=N). Slugs are an allowlist —
+# nothing else under data/ is reachable through this route.
+_PAPER_FILES = {
+    "dawn": "dawn.pdf",
+    "tribune": "tribune.pdf",
+    "thenews": "thenews.pdf",
+    "nation": "nation.pdf",
+    "dailytimes": "dailytimes.pdf",
+}
+_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+@app.get("/pdf/{date}/{paper}.pdf")
+def edition_pdf(date: str, paper: str):
+    """Read-only: serve one stored edition PDF."""
+    if not _DATE_RE.match(date) or paper not in _PAPER_FILES:
+        return JSONResponse({"detail": "Not found"}, status_code=404)
+    path = os.path.realpath(os.path.join(DATA_DIR, date, _PAPER_FILES[paper]))
+    if not path.startswith(os.path.realpath(DATA_DIR) + os.sep):
+        return JSONResponse({"detail": "Not found"}, status_code=404)
+    if not os.path.exists(path):
+        return JSONResponse({"detail": "Not found"}, status_code=404)
+    return FileResponse(path, media_type="application/pdf")
+
+
+_article_cache: dict = {}
+
+
+def _load_articles() -> tuple:
+    """(articles by id, chunks, chunk->article ids) from the store."""
+    if _article_cache:
+        return (_article_cache["articles"], _article_cache["chunks"],
+                _article_cache["chunk_article"])
+    store_dir = os.path.join(BASE, "store")
+    with open(os.path.join(store_dir, "articles.json"),
+              encoding="utf-8") as fh:
+        articles = {a["id"]: a for a in json.load(fh)}
+    chunks_doc = json.load(open(os.path.join(store_dir, "chunks.json"),
+                                encoding="utf-8"))
+    _article_cache.update({
+        "articles": articles,
+        "chunks": chunks_doc.get("chunks", []),
+        "chunk_article": chunks_doc.get("chunk_article", []),
+    })
+    return (_article_cache["articles"], _article_cache["chunks"],
+            _article_cache["chunk_article"])
+
+
+@app.get("/api/article")
+def article(newspaper: str, headline: str, date: str):
+    """Read-only: the stored text of one article.
+
+    Matched by (newspaper, headline, editionDate) — the same fields a
+    story source carries. The text is the article's stored chunks joined
+    in order; it is what the pipeline extracted, not a re-fetch.
+    """
+    articles, chunks, chunk_article = _load_articles()
+    match = None
+    for a in articles.values():
+        if (a["newspaper"] == newspaper and a["headline"] == headline
+                and a["editionDate"] == date):
+            match = a
+            break
+    if match is None:
+        return JSONResponse({"detail": "Article not found"}, status_code=404)
+    text = "\n\n".join(
+        chunks[i] for i, aid in enumerate(chunk_article)
+        if aid == match["id"])
+    return {"id": match["id"], "newspaper": match["newspaper"],
+            "headline": match["headline"], "editionDate": match["editionDate"],
+            "pdfPage": match["pdfPage"], "text": text,
+            "chars": len(text)}
 
 
 @app.post("/api/upload")

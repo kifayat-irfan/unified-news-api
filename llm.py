@@ -193,7 +193,7 @@ ASK_PROMPT_TEMPLATE = (
     "contains the top-ranked stories, so summarize the most important "
     "ones — do not refuse to rank them and do not say no single story can "
     "be identified.\n\n"
-    "Dates covered: {dates}\nQuestion: {question}\n\nEvidence:\n{evidence}"
+    "Dates covered: {dates}\n{history}Question: {question}\n\nEvidence:\n{evidence}"
 )
 
 
@@ -254,14 +254,32 @@ def _clean_fallback(evidence: str) -> str:
 
 
 def answer_question(evidence: str, question: str, dates: str,
-                    model: str | None = None) -> dict:
+                    model: str | None = None,
+                    history: list | None = None) -> dict:
     """Answer one question from retrieved evidence (the /api/ask path).
 
     Returns {"answer": str, "llm_used": bool}. Falls back to the most
     relevant evidence excerpt when the LLM is unavailable, so the demo
-    never blocks.
+    never blocks. `history` is the recent conversation (list of
+    {"question", "answer"} dicts) — only the last 3 turns, truncated,
+    so the model can resolve follow-ups ("more about it", "in a table")
+    without the long-evidence reasoning timeouts.
     """
     model = model or os.environ.get("SENSENOVA_MODEL", DEFAULT_MODEL)
+    history_block = ""
+    if history:
+        turns = []
+        for turn in list(history)[-3:]:
+            q = str(turn.get("question", ""))[:200].strip()
+            a = str(turn.get("answer", ""))[:500].strip()
+            if q:
+                turns.append(f"Q: {q}\nA: {a}")
+        if turns:
+            history_block = (
+                "Previous conversation (for context only — use it to "
+                "understand references like 'that', 'more about it', or "
+                "'in a table'; answer the NEW question from the evidence, "
+                "do not repeat old answers):\n" + "\n\n".join(turns) + "\n\n")
     # Attempt ladder. Search answers were flaky: this is a reasoning model
     # and it sometimes spends its whole token budget thinking on long
     # evidence and returns no content, while a 16k-token reply can exceed
@@ -277,7 +295,8 @@ def answer_question(evidence: str, question: str, dates: str,
     for attempt, (ev, max_tokens, timeout) in enumerate(attempts):
         try:
             prompt = ASK_PROMPT_TEMPLATE.format(
-                dates=dates, question=question, evidence=ev)
+                dates=dates, question=question, evidence=ev,
+                history=history_block)
             if os.environ.get("SENSENOVA_API_KEY"):
                 text = _call_via_http(prompt, model, timeout=timeout,
                                       max_tokens=max_tokens, json_mode=False)

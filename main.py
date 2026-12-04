@@ -223,12 +223,16 @@ class AskRequest(BaseModel):
     question: str
     date: str | None = None
     top_k: int = 5
+    # Recent conversation turns ({"question", "answer"}) so the model can
+    # resolve follow-ups. Optional — old clients send nothing and the
+    # endpoint behaves exactly as before.
+    history: list[dict] | None = None
 
 
 @app.post("/api/ask")
 def ask(req: AskRequest):
     import ask as ask_mod  # lazy: loads the embedding model on first use
-    return ask_mod.answer(req.question, req.date, req.top_k)
+    return ask_mod.answer(req.question, req.date, req.top_k, req.history)
 
 
 @app.get("/")

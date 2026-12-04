@@ -89,10 +89,13 @@ def _is_top_news(question: str) -> bool:
     return any(w in q for w in _TOP_WORDS)
 
 
-def answer(question: str, date: str | None = None, top_k: int = 5) -> dict:
+def answer(question: str, date: str | None = None, top_k: int = 5,
+           history: list | None = None) -> dict:
     """Answer one question from the loaded editions.
 
     Returns {"question", "answer", "llm_used", "mode", "dates", "sources"}.
+    `history` is the recent conversation, passed through to the LLM so
+    follow-up questions resolve against earlier turns.
     """
     from llm import answer_question
 
@@ -182,7 +185,7 @@ def answer(question: str, date: str | None = None, top_k: int = 5) -> dict:
                     _top_stories_evidence()
 
     out = answer_question("\n\n".join(evidence_parts), question,
-                          ", ".join(dates))
+                          ", ".join(dates), history=history)
     return {"question": question, "answer": out["answer"],
             "llm_used": out["llm_used"], "mode": mode, "dates": dates,
             "sources": sources}

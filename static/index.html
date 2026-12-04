@@ -295,7 +295,15 @@ async function loadFeed(){
 function clearChat(){
   document.getElementById('chatLog').innerHTML =
     `<div class="msg-ai"><div class="avatar">AI</div><div class="bubble"><p>Hi! Ask me anything about the last 10 days of news — try one of the suggestions below, or type your own question.</p></div></div>`;
+  chatHistory = []; saveHistory();
 }
+
+// Conversation history: the last exchanges are sent with each ask so the
+// model can resolve follow-ups ("more about it", "in a table"). Kept in
+// localStorage so a refresh does not lose it; capped at 10 turns.
+let chatHistory = [];
+try { chatHistory = JSON.parse(localStorage.getItem('newsChatHistory') || '[]'); } catch(e){ chatHistory = []; }
+function saveHistory(){ try { localStorage.setItem('newsChatHistory', JSON.stringify(chatHistory.slice(-10))); } catch(e){} }
 
 function fillAsk(el){ document.getElementById('q').value = el.textContent; ask(); }
 document.getElementById('q').addEventListener('keydown', e => { if (e.key === 'Enter') ask(); });
@@ -328,6 +336,7 @@ async function ask(){
   try {
     const body = { question: q };
     if (scope) body.date = scope;
+    if (chatHistory.length) body.history = chatHistory.slice(-3);
     const r = await fetch('/api/ask', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
     const data = await r.json();
 
@@ -358,6 +367,10 @@ async function ask(){
       (srcList ? `<div class="src-list"><b>Sources</b>${srcList}</div>` : '') +
       `<div class="muted" style="margin-top:8px">${esc(meta)}</div>` + fu;
     scrollChat();
+    // Remember this turn for the next question (follow-ups resolve
+    // against it) and persist it across refreshes.
+    chatHistory.push({question: q, answer: data.answer});
+    chatHistory = chatHistory.slice(-10); saveHistory();
   } catch (e) {
     aiDiv.querySelector('.bubble').innerHTML = '<p>Could not reach the API. Is it running? ' + esc(e) + '</p>';
   }
@@ -485,6 +498,16 @@ document.addEventListener('keydown', e => {
 
 loadStats();
 loadFeed();
+
+// Restore previous turns after a refresh (answers only; sources and
+// photos reload on demand when a story is opened).
+for (const t of chatHistory){
+  const log = document.getElementById('chatLog');
+  const u = document.createElement('div'); u.className = 'msg-user'; u.textContent = t.question; log.appendChild(u);
+  const a = document.createElement('div'); a.className = 'msg-ai';
+  a.innerHTML = `<div class="avatar">AI</div><div class="bubble">${md(t.answer)}</div>`; log.appendChild(a);
+}
+scrollChat();
 </script>
 </body>
 </html>

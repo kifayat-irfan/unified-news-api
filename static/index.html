@@ -67,6 +67,10 @@
   .modal h3 { margin: 6px 0 8px; font-size: 20px; padding-right: 36px; }
   .modal .story-img { width: 100%; border-radius: 10px; margin: 8px 0 4px; display: block; }
   .article-text { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+  .src-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .src-btn { display: inline-block; font-size: 12px; padding: 5px 10px; border-radius: 999px; border: 1px solid #c7d2fe; background: #eef2ff; color: #3730a3; cursor: pointer; text-decoration: none; }
+  .src-btn:hover { background: #e0e7ff; }
+  .src-btn.off { opacity: .45; cursor: not-allowed; }
 
   /* ---- thinking indicator (animated so a long LLM wait never looks dead) ---- */
   .thinking-dots span { animation: blink 1.2s infinite; }
@@ -184,6 +188,26 @@ const PAPER_SLUG = {
 
 function esc(s){ return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
+/* Story photos: the store holds full-resolution Wikimedia originals
+   (up to 25 MB — e.g. Winter Palace 9000x3230), which load slowly or
+   time out on a normal connection, so the page shows a fast 800px
+   thumbnail instead. If the thumbnail fails, fall back to the original;
+   if that fails too, hide the picture and keep the caption. */
+function thumbUrl(u){
+  try {
+    const fn = decodeURIComponent(String(u).split('/').pop());
+    return 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(fn) + '?width=800';
+  } catch (e) { return u; }
+}
+function imgErr(el){
+  if (el.dataset.full && el.src !== el.dataset.full){ el.src = el.dataset.full; el.removeAttribute('data-full'); }
+  else { el.style.display = 'none'; }
+}
+function imgHtml(im, cls, eager){
+  const cap = `<p class="img-credit">${esc(im.caption || '')} — ${esc(im.credit || '')}</p>`;
+  return `<img class="${cls}" src="${esc(thumbUrl(im.url))}" data-full="${esc(im.url)}" alt="${esc(im.alt || '')}" onerror="imgErr(this)"${eager ? '' : ' loading="lazy"'}>${cap}`;
+}
+
 /* Small Markdown renderer for LLM answers: ##/### headings, **bold**,
    *italic*, - / 1. lists, paragraphs. Input is escaped first so no
    raw HTML from model or OCR text can break the page. List items are
@@ -256,7 +280,7 @@ async function loadFeed(){
     document.getElementById('feed').innerHTML = data.stories.map(s => `
       <div class="story">
         <span class="badge">#${s.rank}</span><span class="badge blue">${s.sourceCount} paper${s.sourceCount > 1 ? 's' : ''}</span>
-        ${s.image ? `<img class="story-img" src="${esc(s.image.url)}" alt="${esc(s.image.alt)}" loading="lazy"><p class="img-credit">${esc(s.image.caption || '')} — ${esc(s.image.credit || '')}</p>` : '<p class="muted" style="margin:8px 0 0">No image available for this story.</p>'}
+        ${s.image ? imgHtml(s.image, 'story-img', false) : '<p class="muted" style="margin:8px 0 0">No image available for this story.</p>'}
         <h3>${esc(s.headline)}</h3>
         <p><b>${esc(s.summary)}</b></p>
         <p>${esc(s.body)}</p>
@@ -310,7 +334,7 @@ async function ask(){
     // Photos of the cited stories, inline with the answer (max 4, unique).
     const seenImg = new Set();
     const imgs = (data.sources || []).filter(s => s.image && s.image.url && !seenImg.has(s.image.url) && seenImg.add(s.image.url)).slice(0, 4)
-      .map(s => `<img class="ans-img" src="${esc(s.image.url)}" alt="${esc(s.image.alt || s.headline)}" loading="lazy"><p class="img-credit">${esc(s.image.caption || s.headline)} — ${esc(s.image.credit || '')}</p>`).join('');
+      .map(s => imgHtml({url: s.image.url, alt: s.image.alt || s.headline, caption: s.image.caption || s.headline, credit: s.image.credit || ''}, 'ans-img', true)).join('');
 
     const srcList = (data.sources || []).map(s =>
       `<div><a href="#" onclick="openStory('${esc(s.storyId)}', '${esc(s.date)}'); return false;">${esc(s.headline)}</a> <span class="muted">(${esc(s.date)}, rank ${s.rank}, ${s.sourceCount} papers)</span></div>`).join('');
@@ -361,28 +385,30 @@ async function openStory(id, date){
       body.innerHTML = '<p>Sorry — that story could not be found for ' + esc(date) + '.</p>';
       return;
     }
-    const img = s.image
-      ? `<img class="story-img" src="${esc(s.image.url)}" alt="${esc(s.image.alt)}"><p class="img-credit">${esc(s.image.caption || '')} — ${esc(s.image.credit || '')}</p>`
-      : '';
+    const img = s.image ? imgHtml(s.image, 'story-img', false) : '';
     /* Each source offers every route to its origin that the data allows:
-       "Open website" only when the store has a real URL for it (none of
-       the current sources do — the 10-day build did not preserve the
-       original web URLs, so no website link is shown rather than an
-       invented one); "Open PDF — page N" opens the stored edition PDF
+       "Open website" only when the store has a real URL for it (13 of
+       the 144 sources do — original URLs recovered and verified 4 Dec
+       2026; the rest show the button disabled rather than an invented
+       link); "Open PDF — page N" opens the stored edition PDF
        in the browser's viewer at the source's page; "Stored text" shows
        the article's text from the store. */
     window._modalSources = s.sources || [];
+    /* Three explicit choices per source — website (only when the store
+       has a verified original URL for it), the stored edition PDF at
+       the source's page, and the article's stored text. Clicking a
+       source never navigates anywhere on its own. */
     const srcs = (s.sources || []).map((src, i) => {
       const title = esc(src.articleTitle);
       const site = src.url
-        ? `<a href="${esc(src.url)}" target="_blank" rel="noopener">Open website</a> · `
-        : '';
+        ? `<a class="src-btn" href="${esc(src.url)}" target="_blank" rel="noopener">Open website</a>`
+        : `<span class="src-btn off" title="No original URL was saved for this article">Open website</span>`;
       const slug = PAPER_SLUG[src.newspaper] || '';
       const pdf = slug
-        ? `<a href="/pdf/${esc(src.editionDate)}/${slug}.pdf#page=${src.pdfPage}" target="_blank" rel="noopener">Open PDF — page ${src.pdfPage}</a> · `
+        ? `<a class="src-btn" href="/pdf/${esc(src.editionDate)}/${slug}.pdf#page=${src.pdfPage}" target="_blank" rel="noopener">Open PDF — page ${src.pdfPage}</a>`
         : '';
       return `<li>${esc(src.newspaper)} — “${title}”, ${esc(src.editionDate)}, page ${src.pdfPage}<br>` +
-        `<span class="muted">${site}${pdf}<a href="#" onclick="toggleArticleText(this, ${i}); return false;">Stored text</a></span>` +
+        `<span class="src-btns">${site}${pdf}<a class="src-btn" href="#" onclick="toggleArticleText(this, ${i}); return false;">Stored text</a></span>` +
         `<div class="article-text" hidden></div></li>`;
     }).join('');
     body.innerHTML =

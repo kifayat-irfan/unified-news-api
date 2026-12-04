@@ -73,8 +73,8 @@ is the real `sample-response.json`):
   },
   "sources": [
     {"newspaper": "Daily Times", "articleTitle": "PM LEAVES FOR ST PETERSBURG AFTER HIGH-LEVEL MEETINGS", "editionDate": "2026-12-03", "pdfPage": 3, "url": null},
-    {"newspaper": "Dawn", "articleTitle": "PM OFFERS RUSSIA ACCESS TO PAKISTANI SEAPORTS", "editionDate": "2026-12-03", "pdfPage": 1, "url": null},
-    {"newspaper": "Dawn", "articleTitle": "SHEHBAZ, PUTIN PUSH FOR DEEPER ECONOMIC TIES", "editionDate": "2026-12-03", "pdfPage": 7, "url": null},
+    {"newspaper": "Dawn", "articleTitle": "PM OFFERS RUSSIA ACCESS TO PAKISTANI SEAPORTS", "editionDate": "2026-12-03", "pdfPage": 1, "url": "https://www.dawn.com/news/2048701"},
+    {"newspaper": "Dawn", "articleTitle": "SHEHBAZ, PUTIN PUSH FOR DEEPER ECONOMIC TIES", "editionDate": "2026-12-03", "pdfPage": 7, "url": "https://www.dawn.com/news/2048495"},
     {"newspaper": "The Nation", "articleTitle": "PM INVITES TATARSTAN BUSINESS DELEGATION TO PAKISTAN-RUSSIA BUSINESS FORUM", "editionDate": "2026-12-03", "pdfPage": 3, "url": null},
     {"newspaper": "The News International", "articleTitle": "PAK PORTS OPENED TO RUSSIAN TRADE: PAKISTAN, RUSSIA MOVE TO UNLOCK $5BN TRADE POTENTIAL", "editionDate": "2026-12-03", "pdfPage": 2, "url": null}
   ]
@@ -94,6 +94,44 @@ interface — the feed plus an ask box, see below), `POST
 re-upload one edition — the pipeline re-runs and the response reports
 whether story IDs changed (they do not, for an identical PDF).
 
+## Original article URLs (recovered 4 Dec 2026)
+
+The 10-day build did not preserve the newspapers' own web links, so
+every source started with `url: null`. The original article URL was
+recovered — by searching each paper's own site for the headline and
+opening the candidate page to confirm the headline and date match —
+for 13 of the 144 sources (the top-ranked story of each date plus the
+stories behind the example questions). Only a URL verified this way
+was written into the store; nothing was guessed. Adding a URL does not
+change any story ID (IDs are a hash of date + normalised headline);
+all 120 IDs were verified byte-identical before and after.
+
+| Date | Newspaper | Article | Original URL |
+| --- | --- | --- | --- |
+| 2026-11-24 | Dawn | 11 Injured as Riyadh Skyscraper Hit Second Time in Less Than a Week | https://www.dawn.com/news/2046804 |
+| 2026-11-26 | Dawn | Makkah Pact Nations to Discuss Conflict Between Saudi Arabia and Yemen's Houthis in Islamabad Meeting, Asif Says | https://www.dawn.com/news/print/2047228 |
+| 2026-11-26 | The Nation | PSX Turns Bearish, Loses 421 Points | https://www.nation.com.pk/26-Nov-2026/psx-turns-bearish-loses-421-points |
+| 2026-11-27 | Dawn | 3 Convicted of Taking Woman from UK to Pakistan, Forcing Her into Marriage: Police | https://www.dawn.com/news/print/2047503 |
+| 2026-11-29 | Dawn | 11 Coal Miners Killed by Armed Men in Balochistan's Kohlu: Police | https://www.dawn.com/news/2047910 |
+| 2026-11-29 | The Nation | Gurdwara Sri Khara Sahib Restored to Its Heyday Glory | https://www.nation.com.pk/29-Nov-2026/gurdwara-sri-khara-sahib-restored-heyday-glory |
+| 2026-11-30 | The Nation | Pakistan's First Astronaut Zeeshan Ali Returns to Earth After Historic Space Mission | https://www.nation.com.pk/30-Nov-2026/pakistan-s-first-astronaut-zeeshan-ali-returns-earth-historic-space-mission |
+| 2026-11-30 | The Nation | IHC Disposes of Plea Seeking Live-Streaming of Imran, Bushra's Appeals in £190m Case | https://www.nation.com.pk/30-Nov-2026/ihc-disposes-plea-seeking-live-streaming-imran-bushra-s-appeals-pound-190m-case |
+| 2026-12-02 | Dawn | OpenAI Models Crack 'Hardest' UK Cybersecurity Test | https://www.dawn.com/news/2048558 |
+| 2026-12-02 | The Nation | 16 Terrorists Killed, Six ANF Personnel Martyred in Balochistan Operations: ISPR | https://www.nation.com.pk/02-Dec-2026/16-terrorists-killed-six-anf-personnel-martyred-balochistan-operations-ispr |
+| 2026-12-03 | Dawn | PM Offers Russia Access to Pakistani Seaports | https://www.dawn.com/news/2048701 |
+| 2026-12-03 | Dawn | Shehbaz, Putin Push for Deeper Economic Ties | https://www.dawn.com/news/2048495 |
+| 2026-12-03 | Dawn | NAB Called UK-Frozen Funds 'Clean Money', Imran's Lawyer Argues | https://www.dawn.com/news/2048700 |
+
+The remaining 131 sources have no verified URL: Daily Times and The
+News International articles could not be found through search (their
+sites are poorly indexed — Daily Times returned no results at all and
+The News only surfaced a 2021 article for the 2026 Kohlu story), and a
+few Dawn / The Nation headlines (e.g. the 25 Nov astronaut stories,
+the 1 Dec BISP office story) did not match any indexed page. For those
+sources the story detail view shows the "Open website" button disabled
+with the note "No original URL was saved for this article"; the PDF
+and stored-text routes always work.
+
 ## Web interface
 
 Open `http://127.0.0.1:8000/` in a browser: a modern chatbot-style
@@ -106,8 +144,9 @@ and follow-up question chips directly under the answer. Clicking a
 source in an answer's Sources list opens a story detail view (headline,
 full body, all its sources with newspaper + edition date + PDF page,
 image if present); article titles are linked only when the store has a
-real URL for them (currently none do — the PDFs are local files, so
-there is no web link to open). The detail view also has a "Show in
+real URL for them — 13 of the 144 sources do (see "Original article
+URLs" below); the rest have no verified web link, because the PDFs are
+local files. The detail view also has a "Show in
 feed" action, which switches the feed to that story's date and
 highlights its card. Each source in the detail view also offers its
 routes to the origin: "Open website" only when the store has a real

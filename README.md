@@ -242,12 +242,28 @@ were deleted; `data/` and `store/` contain only real fetched material.
 | The Nation | 24 Nov – 3 Dec 2026 | 75 | **Real** articles from nation.com.pk — daily sitemaps matched to Google News RSS titles; opinion/editorial/column/letter sections deprioritised. 8 top articles per date. |
 | Daily Times | 24 Nov – 3 Dec 2026 | 77 | **Real** articles from dailytimes.com.pk — WordPress feed walk matched to Google News titles, category-ranked (Pakistan/World/Business first). 8 top articles per date. |
 
-The four web papers are ingested as PDFs built from the fetched article
-text (headline in caps + body paragraphs) so the existing PDF pipeline
-treats them exactly like the Tribune PDFs. Per-article source URLs are
-recorded in the build notes; the store's sources carry `url: null` as
-before (the pipeline records newspaper / articleTitle / editionDate /
-pdfPage).
+The four web papers' PDFs are **newspaper-layout reconstructions**
+(regenerated 4 Dec 2026) of the same real fetched articles — masthead
+with paper name + edition date, two-column body, headline sizes, page
+numbers — built from the exact article text already in `store/`
+(no article content was invented or changed). Each rebuilt PDF was
+verified against the PDF it replaced with the pipeline's own splitter:
+same page count, same article IDs (same headline + same page), same
+normalised body text, all 40 PDFs (10 dates × 4 papers) passing. The
+verified store is therefore unchanged — no pipeline re-run was needed
+and all 120 story IDs are identical.
+
+**Real e-paper attempt (4 Dec 2026, 30-min timebox):** the original
+scanned e-paper pages for these four papers could not be fetched.
+Dawn's e-paper (epaper.dawn.com) is Cloudflare-blocked (403) and its
+page-image URLs return 404; The News (e.thenews.com.pk) serves only a
+JS app shell with no discoverable page endpoints; The Nation's page
+images (nation.com.pk/epaper_image/large/...) are unreachable from this
+machine (TLS handshake stalls); Daily Times' e-paper
+(epaper.dailytimes.com.pk) is unreachable and its site blocks access.
+Only The Express Tribune serves predictable page images, which is why
+only its PDFs are real scans. The reconstructions above are the honest
+fallback, and are labelled as such here — they are **not** scans.
 
 ### Coverage per date (articles after splitting)
 
@@ -362,12 +378,13 @@ genuine free match was found.
   "Grouping"). Very similar but distinct events can sit close to the
   threshold; the tie-break and the representative headline keep the
   result deterministic, but a human should spot-check clusters.
-- **Coverage.** Only Tribune pages 1–4 per date are real e-paper pages;
-  the other four papers are their top 8 web articles per date (see the
-  table above). Full 17–26-page Tribune editions were not loaded, so
-  some real stories are absent. Tribune contributes only 1–4 articles
-  per date (OCR segmentation on scanned pages is approximate) and 0 on
-  24 Nov / 3 Dec.
+- **Coverage.** Only Tribune pages 1–4 per date are real e-paper
+  scans; the other four papers are their top 8 web articles per date
+  (see the table above), presented in newspaper-layout reconstruction
+  PDFs (see "Data — what is in `data/`"). Full 17–26-page Tribune
+  editions were not loaded, so some real stories are absent. Tribune
+  contributes only 1–4 articles per date (OCR segmentation on scanned
+  pages is approximate) and 0 on 24 Nov / 3 Dec.
 - **Ranking on singleton-heavy days.** See "Ranking" above — on days
   with no multi-paper story, singletons sort alphabetically, which is
   deterministic but not importance-ordered.

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import urllib.request
@@ -27,6 +28,10 @@ DEFAULT_MODEL = "sensenova-6.8-flash-lite"
 CLI_PATH = os.path.expanduser(
     "~/workspace/custom-connectors/custom.legacy-sensenova/bin/sensenova_chat.py")
 CLI_PYTHONPATH = "/opt/muse/skills/custom-connector-setup/bin"
+
+# Bracketed story-ID citations as the model used to emit them, e.g.
+# [2026-12-02-openai-models-solve-uks-toughest-343779].
+_STORY_ID_RE = re.compile(r"\[\d{4}-\d{2}-\d{2}-[a-z0-9-]+\]")
 
 
 def _extract_json(text: str) -> dict:
@@ -176,15 +181,30 @@ ASK_PROMPT_TEMPLATE = (
     "You are a news assistant. Answer the question using ONLY the evidence "
     "below. Reply in English, in short structured Markdown: start with a "
     "1-2 sentence summary paragraph, then 2-4 bullet points (each starting "
-    "with '- ') with the key facts. After every factual sentence, put the "
-    "story ID it came from in brackets, e.g. "
-    "[2026-12-01-pm-arrives-in-moscow-for-663e8]. If the evidence does not "
-    "contain the answer, say so plainly — do not guess. For a 'top news' "
-    "question, the evidence already contains the top-ranked stories, so "
-    "summarize the most important ones — do not refuse to rank them and "
-    "do not say no single story can be identified.\n\n"
+    "with '- ') with the key facts. Answer directly and briefly — do not "
+    "think at length. Do NOT include story IDs, bracketed codes or "
+    "reference numbers in your answer — the sources are listed separately "
+    "below the answer. If the evidence does not contain the answer, say so "
+    "plainly — do not guess. For a 'top news' question, the evidence "
+    "already contains the top-ranked stories, so summarize the most "
+    "important ones — do not refuse to rank them and do not say no single "
+    "story can be identified.\n\n"
     "Dates covered: {dates}\nQuestion: {question}\n\nEvidence:\n{evidence}"
 )
+
+
+def _strip_story_ids(text: str) -> str:
+    """Remove bracketed story-ID citations from an answer.
+
+    The Sources list under the answer already carries the citations, so
+    raw IDs like [2026-12-02-openai-models-solve-uks-toughest-343779] in
+    the prose only clutter the demo. Tidy the space left behind.
+    """
+    text = _STORY_ID_RE.sub("", text)
+    text = text.replace(" .", ".").replace(" ,", ",")
+    lines = [re.sub(r"[ \t]{2,}", " ", ln).rstrip()
+             for ln in text.split("\n")]
+    return "\n".join(lines).strip()
 
 
 def _clean_fallback(evidence: str) -> str:
@@ -238,24 +258,28 @@ def answer_question(evidence: str, question: str, dates: str,
     never blocks.
     """
     model = model or os.environ.get("SENSENOVA_MODEL", DEFAULT_MODEL)
-    # Three attempts, like generate_story: full evidence at two budgets,
-    # then condensed evidence (headline + lead per block) — the reasoning
-    # model sometimes spends its whole budget thinking on long evidence
-    # and returns no content; the condensed attempt usually succeeds.
-    # Budgets are generous (8192/16384) because at 4096 the model burned
-    # the whole budget thinking and returned nothing on search questions.
-    attempts = ((evidence, 8192), (evidence, 16384),
-                (_condense(evidence), 16384))
-    for attempt, (ev, max_tokens) in enumerate(attempts):
+    # Attempt ladder. Search answers were flaky: this is a reasoning model
+    # and it sometimes spends its whole token budget thinking on long
+    # evidence and returns no content, while a 16k-token reply can exceed
+    # the 120s read timeout — so the demo sat "Thinking…" for ~6 minutes
+    # (full 8192 reasoning-only, then full 16384 read-timeout, then
+    # condensed). Now: condensed evidence FIRST (short evidence = short
+    # reasoning, fastest and most reliable), then the full evidence once
+    # with a big budget. Each attempt has its own short timeout so a hung
+    # call fails fast. Two failed attempts fall back to the extractive
+    # answer — worst case about 3 minutes, not 6.
+    attempts = ((_condense(evidence, 400), 8192, 75),
+                (evidence, 16384, 90))
+    for attempt, (ev, max_tokens, timeout) in enumerate(attempts):
         try:
             prompt = ASK_PROMPT_TEMPLATE.format(
                 dates=dates, question=question, evidence=ev)
             if os.environ.get("SENSENOVA_API_KEY"):
-                text = _call_via_http(prompt, model, max_tokens=max_tokens,
-                                      json_mode=False)
+                text = _call_via_http(prompt, model, timeout=timeout,
+                                      max_tokens=max_tokens, json_mode=False)
             elif os.path.exists(CLI_PATH):
-                text = _call_via_cli(prompt, model, max_tokens=max_tokens,
-                                     json_mode=False)
+                text = _call_via_cli(prompt, model, timeout=timeout,
+                                     max_tokens=max_tokens, json_mode=False)
             else:
                 raise RuntimeError("no LLM route available")
             if text.strip():
@@ -277,8 +301,10 @@ def answer_question(evidence: str, question: str, dates: str,
                                 cleaned = "\n".join(vals)
                     except Exception:  # noqa: BLE001
                         pass
-                return {"answer": cleaned.strip(), "llm_used": True}
+                return {"answer": _strip_story_ids(cleaned.strip()),
+                        "llm_used": True}
         except Exception as exc:  # noqa: BLE001
             print(f"[llm] ask failed ({exc}); "
                   f"{'retrying' if attempt < len(attempts) - 1 else 'using evidence fallback'}.")
-    return {"answer": _clean_fallback(evidence), "llm_used": False}
+    return {"answer": _strip_story_ids(_clean_fallback(evidence)),
+            "llm_used": False}

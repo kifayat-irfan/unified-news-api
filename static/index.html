@@ -30,7 +30,7 @@
   .bubble h5 { margin: 8px 0 4px; font-size: 15px; }
   .bubble ul, .bubble ol { margin: 4px 0 10px; padding-left: 20px; }
   .bubble li { margin-bottom: 4px; }
-  .ans-img { width: 100%; border-radius: 10px; margin: 10px 0 2px; display: block; }
+  .ans-img { width: 100%; border-radius: 10px; margin: 10px 0 2px; display: block; min-height: 160px; background: #e5e7eb; }
   .img-credit { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
   .src-list { font-size: 13px; border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; }
   .src-list a { color: var(--accent); text-decoration: none; }
@@ -319,7 +319,7 @@ async function ask(){
 
   const aiDiv = document.createElement('div');
   aiDiv.className = 'msg-ai';
-  aiDiv.innerHTML = `<div class="avatar">AI</div><div class="bubble"><p>Searching the newspapers<span class="thinking-dots"><span>.</span><span>.</span><span>.</span></span></p><p class="muted">This can take up to a minute — the model is reading the newspapers.</p></div>`;
+  aiDiv.innerHTML = `<div class="avatar">AI</div><div class="bubble"><p>Searching the newspapers<span class="thinking-dots"><span>.</span><span>.</span><span>.</span></span></p><p class="muted">Search questions can take up to 2–3 minutes — the model is reading the newspapers.</p></div>`;
   log.appendChild(aiDiv);
   scrollChat();
 
